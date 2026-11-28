@@ -179,6 +179,9 @@
       .db-row .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
       .db-row input[type="date"] { width: 112px; min-height: 36px; padding: 4px 6px; font-size: 0.78rem; flex-shrink: 0; }
       .db-row .icon-btn.small { width: 36px; padding: 0; flex-shrink: 0; }
+      .lock-toggle { border: 1px solid var(--border); background: var(--surface-raised); border-radius: 10px; width: 36px; min-height: 36px; padding: 0; font-size: 1rem; cursor: pointer; flex-shrink: 0; opacity: 0.7; }
+      .lock-toggle.on { background: var(--brand-soft); border-color: var(--brand); opacity: 1; }
+      .lock-spacer { width: 36px; flex-shrink: 0; }
       .xmas-toggle { border: 1px solid var(--border); background: var(--surface-raised); color: var(--muted); border-radius: 10px; width: 36px; min-height: 36px; padding: 0; font-size: 1rem; cursor: pointer; flex-shrink: 0; filter: grayscale(1); opacity: 0.6; }
       .xmas-toggle.on { background: var(--brand-soft); border-color: var(--brand); filter: none; opacity: 1; }
       .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -547,10 +550,12 @@
           return `
           <li class="db-row">
             <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
-            <span class="who" title="Added by ${mine ? 'you' : esc(p.addedBy)}"><b>${esc(p.name)}${p.hidden ? ' 🔒' : ''}</b></span>
+            <span class="who" title="Added by ${mine ? 'you' : esc(p.addedBy)}"><b>${esc(p.name)}${p.hidden && !mine ? ' 🔒' : ''}</b></span>
             <input type="date" data-bday="${p.id}" value="${esc(p.birthday)}" aria-label="Birthday for ${esc(p.name)}" />
             <button class="xmas-toggle ${p.xmas ? 'on' : ''}" data-xmas="${p.id}" type="button" aria-pressed="${p.xmas}" aria-label="Christmas present each year for ${esc(p.name)}" title="Christmas present each year">🎄</button>
-            <button class="icon-btn small" data-edit="${p.id}" type="button" aria-label="Edit ${esc(p.name)}">✎</button>
+            ${mine
+              ? `<button class="lock-toggle ${p.hidden ? 'on' : ''}" data-dblock="${p.id}" type="button" aria-pressed="${p.hidden}" aria-label="Hide presents for ${esc(p.name)} from others" title="${p.hidden ? 'Only you can see these presents' : 'Presents visible to everyone'}">${p.hidden ? '🔒' : '🔓'}</button>`
+              : `<span class="lock-spacer" title="Added by ${esc(p.addedBy)}"></span>`}
             <button class="icon-btn small" data-dbdel="${p.id}" type="button" ${canDelete ? '' : 'disabled title="Only the person who added them can delete"'} aria-label="Delete ${esc(p.name)} from database">🗑</button>
           </li>`;
         }).join('');
@@ -562,9 +567,9 @@
         find(b.dataset.bday).birthday = b.value; render(); toast('Birthday saved');
       });
       el('db-list').addEventListener('click', (e) => {
-        const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-dbdel]'), xm = e.target.closest('[data-xmas]');
+        const lk = e.target.closest('[data-dblock]'), del = e.target.closest('[data-dbdel]'), xm = e.target.closest('[data-xmas]');
+        if (lk) { const p = find(lk.dataset.dblock); p.hidden = !p.hidden; renderDb(); render(); toast(p.hidden ? `Only you can see ${p.name}'s presents` : `${p.name}'s presents are visible to everyone`); return; }
         if (xm) { const p = find(xm.dataset.xmas); p.xmas = !p.xmas; renderDb(); render(); return; }
-        if (ed) { close('modal-db'); openForm(find(ed.dataset.edit), false); }
         if (del && !del.disabled) {
           const p = find(del.dataset.dbdel);
           close('modal-db');
