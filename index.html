@@ -171,11 +171,6 @@
       .section-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin: 14px 0 4px; }
       .viewer-bar { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--muted); margin: -6px 0 12px; padding: 6px 10px; border: 1px dashed var(--border); border-radius: 10px; }
       .viewer-bar select { flex: 1; min-height: 30px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.8rem; }
-      .banner-xmas { background: #e8f5ec; border-color: #2e9e5b; }
-      [data-theme="dark"] .banner-xmas { background: #12372b; border-color: #3fbf72; }
-      .banner-xmas h2 { color: #2e7d4f; } [data-theme="dark"] .banner-xmas h2 { color: #6ee7b7; }
-      .banner-xmas p { margin: 0 0 10px; font-size: 0.9rem; }
-      .banner-xmas .icon-btn { width: 100%; background: #2e9e5b; color: #fff; border: none; }
       .lock-note { color: var(--brand); font-weight: 600; white-space: nowrap; }
       .locked { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-raised); border: 1px dashed var(--border); color: var(--muted); font-size: 0.88rem; }
       .locked b { color: var(--text); word-break: break-all; }
@@ -212,7 +207,6 @@
         </select>
       </div>
 
-      <section class="card suggest banner-xmas hidden" id="xmas-banner"></section>
       <section class="card suggest hidden" id="suggest"></section>
       <main id="people"></main>
     </div>
@@ -289,7 +283,6 @@
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped Up'];
       const COLOURS = ['#be2f4a', '#0f766e', '#7c3aed', '#b45309', '#1d4ed8', '#047857'];
       const SUGGEST_DAYS = 30;
-      const XMAS_BANNER_FROM = { month: 10, day: 15 }; // banner appears from 15 Nov (month is 0-based)
       let nextId = 100;
 
       // Mock-up only: the real app uses whoever is signed in to the hub's Supabase auth.
@@ -348,14 +341,7 @@
       function whenText(days) { return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`; }
       const colourFor = (p) => COLOURS[p.id % COLOURS.length];
 
-      /* ── Christmas banner (from mid-November until the 25th) ── */
-      function daysToChristmas() {
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        const from = new Date(today.getFullYear(), XMAS_BANNER_FROM.month, XMAS_BANNER_FROM.day);
-        const xmas = new Date(today.getFullYear(), 11, 25);
-        if (today < from || today > xmas) return null;
-        return Math.round((xmas - today) / 86400000);
-      }
+      /* ── Christmas: add everyone tagged for it ── */
       function addAllXmas() {
         const todo = people.filter((p) => !p.onScreen && p.xmas);
         todo.forEach((p) => { p.onScreen = true; });
@@ -364,17 +350,6 @@
 
       /* ── Main screen ───────────────────────────── */
       function render() {
-        // Christmas banner
-        const xDays = daysToChristmas();
-        const xTodo = people.filter((p) => !p.onScreen && p.xmas);
-        const banner = el('xmas-banner');
-        banner.classList.toggle('hidden', xDays === null || !xTodo.length);
-        banner.innerHTML = (xDays !== null && xTodo.length)
-          ? `<h2>🎄 Christmas is ${xDays === 0 ? 'today' : xDays === 1 ? 'tomorrow' : `in ${xDays} days`}</h2>
-             <p>${xTodo.length} ${xTodo.length === 1 ? 'person is' : 'people are'} tagged for a Christmas present but ${xTodo.length === 1 ? "isn't" : "aren't"} on your screen yet: ${xTodo.slice(0, 4).map((p) => esc(p.name)).join(', ')}${xTodo.length > 4 ? '…' : ''}</p>
-             <button class="icon-btn" data-add-xmas type="button">🎄 Add Outstanding Christmas Gifts (${xTodo.length})</button>`
-          : '';
-
         // Suggestion box: birthdays in the next month for people not already on screen
         const soon = people
           .filter((p) => !p.onScreen && p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS)
@@ -454,8 +429,6 @@
         const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
         document.body.appendChild(t); setTimeout(() => t.remove(), 1700);
       }
-
-      el('xmas-banner').addEventListener('click', (e) => { if (e.target.closest('[data-add-xmas]')) addAllXmas(); });
 
       el('suggest').addEventListener('click', (e) => {
         const b = e.target.closest('[data-suggest]'); if (!b) return;
