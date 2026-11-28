@@ -236,7 +236,7 @@
       .step:active { transform: scale(0.95); }
       .step.s0 { --c: var(--s-research); } .step.s1 { --c: var(--s-ordered); } .step.s2 { --c: var(--s-arrived); }
       .step.s3 { --c: var(--s-wrapped); }
-      .step.past { color: color-mix(in srgb, var(--c) 38%, var(--surface)); border-color: color-mix(in srgb, var(--c) 16%, var(--surface)); background: color-mix(in srgb, var(--c) 5%, var(--surface)); font-weight: 600; }
+      .step.past, .step.far { color: color-mix(in srgb, var(--c) 38%, var(--surface)); border-color: color-mix(in srgb, var(--c) 16%, var(--surface)); background: color-mix(in srgb, var(--c) 5%, var(--surface)); font-weight: 600; }
       /* Slider track running through the four buttons; the chosen button is the draggable thumb */
       .gift-table td.st { position: relative; }
       .gift-table td.st::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--border); }
@@ -707,7 +707,7 @@
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}" style="--sel: var(${STAGE_VARS[g.stage]})">
               <td class="item-cell">${esc(g.name)}</td>
-              ${STAGES.map((st, k) => `<td class="ctr st ${k === 0 ? 'st-first' : ''} ${k === STAGES.length - 1 ? 'st-last' : ''} ${k < g.stage ? 'fill' : k === g.stage ? 'cur' : ''}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`).join('')}
+              ${STAGES.map((st, k) => `<td class="ctr st ${k === 0 ? 'st-first' : ''} ${k === STAGES.length - 1 ? 'st-last' : ''} ${k < g.stage ? 'fill' : k === g.stage ? 'cur' : ''}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''} ${k > g.stage + 1 ? 'far' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`).join('')}
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -730,7 +730,7 @@
       let lastDragEnd = 0;
       function previewStage(row, idx) {
         row.querySelectorAll('.step').forEach((b, k) => {
-          b.classList.toggle('on', k === idx); b.classList.toggle('past', k < idx); b.setAttribute('aria-pressed', String(k === idx));
+          b.classList.toggle('on', k === idx); b.classList.toggle('past', k < idx); b.classList.toggle('far', k > idx + 1); b.setAttribute('aria-pressed', String(k === idx));
         });
         row.querySelectorAll('td.st').forEach((td, k) => { td.classList.toggle('fill', k < idx); td.classList.toggle('cur', k === idx); });
         row.style.setProperty('--sel', `var(${STAGE_VARS[idx]})`);
