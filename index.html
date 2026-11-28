@@ -65,11 +65,13 @@
         background: var(--bg); color: var(--text);
       }
       .hidden { display: none !important; }
-      .app-shell { max-width: 860px; margin: 0 auto; padding: 12px 12px 110px; }
+      .app-shell { max-width: 860px; margin: 0 auto; padding: 12px 12px 32px; }
       .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
       .topbar h1 { margin: 0; font-size: 1.5rem; }
       .app-version { font-size: 0.62em; font-weight: 600; color: var(--muted); }
-      .topbar-actions { display: flex; gap: 6px; align-items: center; }
+      .toolbar { display: flex; gap: 8px; margin-bottom: 14px; }
+      .toolbar .icon-btn { flex: 1; }
+      .icon-btn.outline { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
       .mock-pill { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
 
       .icon-btn {
@@ -96,13 +98,14 @@
 
       /* Person cards: gifts are always on show */
       .person { position: relative; padding-top: 12px; }
-      .person-head { display: flex; align-items: center; gap: 10px; padding-right: 34px; }
+      .person-head { display: flex; align-items: center; gap: 10px; }
       .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; flex-shrink: 0; }
       .person-main { min-width: 0; flex: 1; }
       .person-name { font-weight: 700; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .person-meta { font-size: 0.76rem; color: var(--muted); }
-      .remove-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
-      .remove-x:hover { background: var(--surface-raised); color: var(--danger); }
+      .card-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+      .link-remove { border: 0; background: none; color: var(--muted); font-size: 0.78rem; padding: 4px 0 0; cursor: pointer; }
+      .link-remove:hover { color: var(--danger); text-decoration: underline; }
       .gifts { margin-top: 10px; }
       .gift { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
       .gift-row { display: flex; flex-direction: column; gap: 8px; }
@@ -138,7 +141,6 @@
       }
       input:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 
-      .fab { position: fixed; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; font-size: 1.8rem; box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); cursor: pointer; z-index: 5; }
 
       /* Sheets */
       .modal { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
@@ -196,10 +198,12 @@
     <div class="app-shell">
       <header class="topbar">
         <h1>🐳🎁 Presents <span class="app-version">mock-up</span></h1>
-        <div class="topbar-actions">
-          <button class="icon-btn small" id="btn-people" type="button">👥 People</button>
-        </div>
       </header>
+
+      <div class="toolbar">
+        <button class="icon-btn primary" id="fab" type="button">＋ Add Recipient</button>
+        <button class="icon-btn" id="btn-people" type="button">👥 People</button>
+      </div>
 
       <div class="viewer-bar">Mock-up only · viewing as
         <select id="viewer" aria-label="Viewing as">
@@ -213,7 +217,6 @@
       <main id="people"></main>
     </div>
 
-    <button class="fab" id="fab" type="button" aria-label="Add someone to the screen">＋</button>
 
     <!-- Add someone to the screen (picks from the person database) -->
     <div class="modal hidden" id="modal-add" role="dialog" aria-modal="true" aria-labelledby="add-title">
@@ -415,7 +418,7 @@
                     <span class="gift-name">🎁 ${esc(g.name)}</span>
                     <span class="gift-foot">
                       <label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} />Buy Online</label>
-                      <button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Remove ${esc(g.name)}">✕</button>
+                      <button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button>
                     </span>
                   </div>
                   <div class="stepper" role="group" aria-label="Stage for ${esc(g.name)}">
@@ -426,14 +429,13 @@
             : `<p class="empty">No gifts yet. Tap “＋ Gift” to add one.</p>`;
           return `
             <section class="card person">
-              <button class="remove-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from screen">✕</button>
               <div class="person-head">
                 <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
                 <span class="person-main">
                   <div class="person-name">${esc(p.name)}</div>
                   ${meta ? `<div class="person-meta">${meta}</div>` : ''}
                 </span>
-                <button class="icon-btn small primary" data-gift-open="${p.id}" type="button">＋ Gift</button>
+                <button class="icon-btn small outline" data-gift-open="${p.id}" type="button">＋ Gift</button>
               </div>
               <div class="gifts">
                 ${gifts}
@@ -443,8 +445,9 @@
                   <button class="icon-btn primary" type="submit">Add</button>
                 </form>
               </div>
+              <div class="card-foot"><button class="link-remove" data-remove="${p.id}" type="button">Remove ${esc(p.name)} from list</button></div>
             </section>`;
-        }).join('') || `<p class="empty">Nobody on the list yet. Tap ＋ to add someone with a gift coming up.</p>`;
+        }).join('') || `<p class="empty">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</p>`;
       }
 
       function toast(msg) {
