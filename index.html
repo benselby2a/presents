@@ -163,10 +163,12 @@
       .gift-table .online input:checked::after { font-size: 0.8rem; }
       .gift-table .del { padding: 0; display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; }
       .gift-table tr.add-row td { padding: 8px 10px; background: var(--surface-raised); }
+      .app-foot { margin-top: 4px; }
+      .app-foot .icon-btn { width: 100%; }
       .toolbar { display: flex; gap: 8px; margin-bottom: 14px; }
       .toolbar .icon-btn { flex: 1; }
       .gift-table th.add-th { padding: 6px 6px 6px 10px; vertical-align: middle; }
-      .add-recipient { border: 0; border-radius: 8px; background: var(--brand); color: #fff; font-size: 0.78rem; font-weight: 700; padding: 8px 10px; min-height: 34px; cursor: pointer; white-space: nowrap; text-transform: none; letter-spacing: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+      .add-recipient { border: 0; border-radius: 8px; background: var(--brand); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 8px 6px; max-width: 100%; min-height: 34px; cursor: pointer; white-space: nowrap; text-transform: none; letter-spacing: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
       .add-recipient:active { transform: scale(0.97); }
       .icon-btn.outline { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
       .mock-pill { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
@@ -298,10 +300,6 @@
         <h1>🐳🎁 Presents <span class="app-version">mock-up</span></h1>
       </header>
 
-      <div class="toolbar">
-        <button class="icon-btn" id="btn-people" type="button">👥 People</button>
-      </div>
-
       <div class="viewer-bar">Mock-up only · viewing as
         <select id="viewer" aria-label="Viewing as">
           <option value="me">You (you@example.com)</option>
@@ -311,6 +309,10 @@
 
       <section class="card suggest hidden" id="suggest"></section>
       <main id="people"></main>
+
+      <footer class="app-foot">
+        <button class="icon-btn" id="btn-people" type="button">👥 Recipients</button>
+      </footer>
     </div>
 
 
@@ -331,7 +333,7 @@
     <div class="modal center hidden" id="modal-db" role="dialog" aria-modal="true" aria-labelledby="db-title">
       <div class="modal-content">
         <div class="modal-header">
-          <h2 id="db-title">People database</h2>
+          <h2 id="db-title">Recipients</h2>
           <button class="icon-btn small" type="button" data-close aria-label="Close">✕</button>
         </div>
         <ul class="pick-list" id="db-list"></ul>
@@ -470,7 +472,7 @@
       }
       /* ── Idle people drop off the screen ──
          Someone put on the screen with no gifts added within two weeks, and with no birthday
-         coming up and no Christmas coming up, is hidden again. They stay in the People database. */
+         coming up and no Christmas coming up, is hidden again. They stay in the Recipients list. */
       const IDLE_DAYS = 14;
       function christmasIsComing() {            // from 15 Nov until Christmas Day
         const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -597,8 +599,8 @@
           const p = find(t.dataset.remove);
           const n = p.gifts.length;
           confirmBox(`Remove ${p.name}?`,
-            n ? `This takes ${p.name} off the screen and deletes ${n} gift${n === 1 ? '' : 's'} you've added for them. They stay in your People database.`
-              : `This takes ${p.name} off the screen. They stay in your People database.`,
+            n ? `This takes ${p.name} off the screen and deletes ${n} gift${n === 1 ? '' : 's'} you've added for them. They stay in your Recipients list.`
+              : `This takes ${p.name} off the screen. They stay in your Recipients list.`,
             'Remove', () => { p.onScreen = false; p.gifts = []; render(); toast(`${p.name} removed`); });
           return;
         }
@@ -664,7 +666,7 @@
       el('btn-add-xmas').addEventListener('click', addAllXmas);
       el('btn-new-from-add').addEventListener('click', () => { close('modal-add'); openForm(null, true); });
 
-      /* People database: birthday + Christmas can be set inline */
+      /* Recipients list: birthday + Christmas can be set inline */
       function renderDb() {
         el('db-list').innerHTML = [...people].sort(byName).map((p) => {
           const mine = isOwner(p);
@@ -696,7 +698,7 @@
           const p = find(del.dataset.dbdel);
           close('modal-db');
           confirmBox(`Delete ${p.name}?`,
-            `This permanently deletes ${p.name} from your People database${p.gifts.length ? ` and removes their ${p.gifts.length} gift${p.gifts.length === 1 ? '' : 's'}` : ''}.`,
+            `This permanently deletes ${p.name} from your Recipients list${p.gifts.length ? ` and removes their ${p.gifts.length} gift${p.gifts.length === 1 ? '' : 's'}` : ''}.`,
             'Delete', () => { people.splice(people.indexOf(p), 1); render(); renderDb(); open('modal-db'); toast(`${p.name} deleted`); });
         }
       });
