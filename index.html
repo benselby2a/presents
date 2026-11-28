@@ -236,16 +236,16 @@
       .step:active { transform: scale(0.95); }
       .step.s0 { --c: var(--s-research); } .step.s1 { --c: var(--s-ordered); } .step.s2 { --c: var(--s-arrived); }
       .step.s3 { --c: var(--s-wrapped); }
-      .step.past { color: color-mix(in srgb, var(--c) 60%, var(--surface)); border-color: color-mix(in srgb, var(--c) 28%, var(--surface)); }
+      .step.past { color: color-mix(in srgb, var(--c) 38%, var(--surface)); border-color: color-mix(in srgb, var(--c) 16%, var(--surface)); background: color-mix(in srgb, var(--c) 5%, var(--surface)); font-weight: 600; }
       /* Slider track running through the four buttons; the chosen button is the draggable thumb */
       .gift-table td.st { position: relative; }
       .gift-table td.st::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--border); }
       .gift-table td.st-first::before { left: 50%; }
       .gift-table td.st-last::before { right: 50%; }
-      .gift-table td.st.fill::before { background: var(--sel, var(--brand)); }
-      .gift-table td.st.cur::before { background: linear-gradient(90deg, var(--sel, var(--brand)) 50%, var(--border) 50%); }
+      .gift-table td.st.fill::before { background: color-mix(in srgb, var(--sel, var(--brand)) 32%, var(--border)); }
+      .gift-table td.st.cur::before { background: linear-gradient(90deg, color-mix(in srgb, var(--sel, var(--brand)) 32%, var(--border)) 50%, var(--border) 50%); }
       .gift-table td.st-first.cur::before { background: var(--border); }
-      .gift-table td.st-last.cur::before { background: var(--sel, var(--brand)); }
+      .gift-table td.st-last.cur::before { background: color-mix(in srgb, var(--sel, var(--brand)) 32%, var(--border)); }
       .gift-table td.st .step { position: relative; z-index: 1; }
       .step.on { touch-action: none; cursor: grab; }
       .step.dragging { cursor: grabbing; transform: scale(1.08); box-shadow: 0 3px 8px rgb(0 0 0 / 0.35); }
