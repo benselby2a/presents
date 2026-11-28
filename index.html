@@ -352,7 +352,7 @@
       /* ── Christmas: add everyone tagged for it ── */
       function addAllXmas() {
         const todo = people.filter((p) => !p.onScreen && p.xmas);
-        todo.forEach((p) => { p.onScreen = true; });
+        todo.forEach(putOnScreen);
         render(); close('modal-add'); toast(`Added ${todo.length} for Christmas`);
       }
 
@@ -362,12 +362,31 @@
         const ago = Math.floor((Date.now() - g.givenAt) / DAY_MS);
         return `Given ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`} · clears from the list in ${left} day${left === 1 ? '' : 's'}`;
       }
+      /* ── Idle people drop off the screen ──
+         Someone put on the screen with no gifts added within two weeks, and with no birthday
+         coming up and no Christmas coming up, is hidden again. They stay in the People database. */
+      const IDLE_DAYS = 14;
+      function christmasIsComing() {            // from 15 Nov until Christmas Day
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        return today >= new Date(today.getFullYear(), 10, 15) && today <= new Date(today.getFullYear(), 11, 25);
+      }
+      function putOnScreen(p) { p.onScreen = true; p.onScreenAt = Date.now(); }
+      function hideIdle() {
+        const cutoff = Date.now() - IDLE_DAYS * DAY_MS;
+        people.forEach((p) => {
+          if (!p.onScreen || p.gifts.length || !(p.onScreenAt < cutoff)) return;
+          const birthdaySoon = p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS;
+          const xmasSoon = p.xmas && christmasIsComing();
+          if (!birthdaySoon && !xmasSoon) p.onScreen = false;
+        });
+      }
+
       // Runs each time the app is opened (and when it comes back to the foreground).
       function purgeGiven() {
         const cutoff = Date.now() - GIVEN_KEEP_DAYS * DAY_MS;
         people.forEach((p) => { p.gifts = p.gifts.filter((g) => !(g.stage === GIVEN && g.givenAt && g.givenAt < cutoff)); });
       }
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { purgeGiven(); render(); } });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { purgeGiven(); hideIdle(); render(); } });
 
       /* ── Main screen ───────────────────────────── */
       function render() {
@@ -453,7 +472,7 @@
 
       el('suggest').addEventListener('click', (e) => {
         const b = e.target.closest('[data-suggest]'); if (!b) return;
-        const p = find(b.dataset.suggest); p.onScreen = true; render(); toast(`${p.name} added`);
+        const p = find(b.dataset.suggest); putOnScreen(p); render(); toast(`${p.name} added`);
       });
 
       el('people').addEventListener('click', (e) => {
@@ -539,7 +558,7 @@
       el('fab').addEventListener('click', () => { renderAddList(); open('modal-add'); });
       el('add-list').addEventListener('click', (e) => {
         const b = e.target.closest('[data-pick]'); if (!b) return;
-        const p = find(b.dataset.pick); p.onScreen = true; render(); close('modal-add'); toast(`${p.name} added`);
+        const p = find(b.dataset.pick); putOnScreen(p); render(); close('modal-add'); toast(`${p.name} added`);
       });
       el('btn-add-xmas').addEventListener('click', addAllXmas);
       el('btn-new-from-add').addEventListener('click', () => { close('modal-add'); openForm(null, true); });
@@ -603,7 +622,7 @@
           Object.assign(editing, { name, birthday: el('f-bday').value, xmas: el('f-xmas').checked });
           if (isOwner(editing)) editing.hidden = el('f-hidden').checked;
         } else {
-          people.push({ id: nextId++, name, birthday: el('f-bday').value, xmas: el('f-xmas').checked, onScreen: addToScreen,
+          people.push({ id: nextId++, name, birthday: el('f-bday').value, xmas: el('f-xmas').checked, onScreen: addToScreen, onScreenAt: Date.now(),
                         addedBy: viewerEmail(), hidden: el('f-hidden').checked, gifts: [] });
         }
         close('modal-form'); render(); toast(editing ? 'Saved' : `${name} added`);
@@ -615,7 +634,9 @@
       });
 
       people.forEach((p) => { p.name = titleCase(p.name); p.gifts.forEach((g) => { g.name = titleCase(g.name); if (g.online === undefined) g.online = true; }); });
+      people.forEach((p) => { if (p.onScreen && !p.onScreenAt) p.onScreenAt = Date.now(); });
       purgeGiven();
+      hideIdle();
       render();
     </script>
   </body>
