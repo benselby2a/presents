@@ -300,11 +300,11 @@
       };
       const people = [
         { id: 1, name: 'Mum',        birthday: '1962-03-14', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
-          { id: 11, name: 'Cashmere scarf', stage: 1, online: true }, { id: 12, name: 'Garden kneeler', stage: 0 } ] },
+          { id: 11, name: 'Cashmere scarf', stage: 1, online: true }, { id: 12, name: 'Garden kneeler', stage: 0, online: false } ] },
         { id: 2, name: 'Dad',        birthday: '1960-09-02', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: true, gifts: [
           { id: 21, name: 'Walking boots', stage: 2 } ] },
         { id: 3, name: 'Emily',      birthday: '2016-12-20', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
-          { id: 31, name: 'Lego Friends set', stage: 3 }, { id: 32, name: 'Art easel with adjustable legs and paint tray', stage: 2, online: true }, { id: 33, name: 'Book token', stage: 0 } ] },
+          { id: 31, name: 'Lego Friends set', stage: 3, online: false }, { id: 32, name: 'Art easel with adjustable legs and paint tray', stage: 2, online: true }, { id: 33, name: 'Book token', stage: 0 } ] },
         { id: 4, name: 'Gran',       birthday: isoIn(9, 1948),  xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
         { id: 5, name: 'Uncle Pete', birthday: isoIn(22, 1971), xmas: false, onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
         { id: 6, name: 'Sophie',     birthday: '1990-05-30', xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
@@ -409,7 +409,7 @@
                   <div class="gift-info">
                     <span class="gift-name">🎁 ${esc(g.name)}</span>
                     <span class="gift-foot">
-                      <label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} />Online</label>
+                      <label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} />Buy Online</label>
                       <button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Remove ${esc(g.name)}">✕</button>
                     </span>
                   </div>
@@ -434,7 +434,7 @@
                 ${gifts}
                 <form class="gift-add hidden" data-add-gift="${p.id}" autocomplete="off">
                   <input type="text" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" />
-                  <label class="online"><input type="checkbox" data-new-online />Online</label>
+                  <label class="online"><input type="checkbox" data-new-online checked />Buy Online</label>
                   <button class="icon-btn primary" type="submit">Add</button>
                 </form>
               </div>
@@ -610,7 +610,7 @@
         viewer = e.target.value; render(); renderDb(); toast(`Viewing as ${viewerEmail()}`);
       });
 
-      people.forEach((p) => { p.name = titleCase(p.name); p.gifts.forEach((g) => { g.name = titleCase(g.name); }); });
+      people.forEach((p) => { p.name = titleCase(p.name); p.gifts.forEach((g) => { g.name = titleCase(g.name); if (g.online === undefined) g.online = true; }); });
       render();
     </script>
   </body>
