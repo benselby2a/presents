@@ -143,9 +143,11 @@
       .gift-table tr.done td.item-cell { color: var(--muted); }
       .gift-table td.ctr { text-align: center; vertical-align: middle; padding-left: 2px; padding-right: 2px; }
       .gift-table td.item-cell { text-align: left; vertical-align: middle; }
-      .item-wrap { display: flex; align-items: flex-start; gap: 4px; }
+      /* The status area of each row is tinted by the current status; the item name column stays plain. */
+      .gift-table td.st, .gift-table td.st-end { background: color-mix(in srgb, var(--rowc, transparent) 10%, var(--surface)); }
+      .item-wrap { display: flex; align-items: center; gap: 4px; }
       .item-name { flex: 1; min-width: 0; }
-      .edit-item { flex-shrink: 0; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; padding: 2px 4px; margin: -2px -4px -2px 0; border-radius: 6px; cursor: pointer; opacity: 0.8; }
+      .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
       .edit-item:hover { color: var(--brand); background: var(--surface-raised); opacity: 1; }
       .item-edit { width: 100%; min-height: 34px; padding: 4px 8px; border: 1px solid var(--brand); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; }
       .gift-table th.ctr { text-align: center; padding-left: 2px; padding-right: 2px; }
@@ -717,10 +719,10 @@
             return `<tbody class="grp">${personRow(true)}<tr><td colspan="6" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
-            <tr class="${g.stage >= 3 ? 'done' : ''}">
+            <tr class="${g.stage >= 3 ? 'done' : ''}" style="--rowc: var(${STAGE_VARS[g.stage]})">
               <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button></div></td>
               ${STAGES.map((st, k) => `<td class="ctr st k${k} ${k === 0 ? 'st-first' : ''} ${k === STAGES.length - 1 ? 'st-last' : ''} ${k === g.stage + 1 ? 'ls' : ''} ${k === g.stage ? 'rs' : ''}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''} ${k > g.stage + 1 ? 'far' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`).join('')}
-              <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
+              <td class="ctr st-end"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
         }).join('<tbody class="gap" aria-hidden="true"><tr><td colspan="6"></td></tr></tbody>');
@@ -745,6 +747,7 @@
           b.classList.toggle('on', k === idx); b.classList.toggle('past', k < idx); b.classList.toggle('far', k > idx + 1); b.setAttribute('aria-pressed', String(k === idx));
         });
         row.querySelectorAll('td.st').forEach((td, k) => { td.classList.toggle('ls', k === idx + 1); td.classList.toggle('rs', k === idx); });
+        row.style.setProperty('--rowc', `var(${STAGE_VARS[idx]})`);
       }
       el('people').addEventListener('click', (e) => {            // a drag ends with a click on the thumb: ignore it
         if (performance.now() - lastDragEnd < 350) { e.stopPropagation(); e.preventDefault(); }
