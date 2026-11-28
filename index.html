@@ -103,7 +103,6 @@
       .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: var(--surface); vertical-align: bottom; }
       .gift-table th:first-child, .gift-table td.item-cell { padding-left: 10px; }
       .gift-table td { padding: 8px 6px; vertical-align: top; border-top: 1px solid var(--border); }
-      .gift-table tbody.grp:first-of-type td { border-top: 0; }
             .gift-table td.name-cell { font-weight: 700; overflow-wrap: anywhere; }
       .name-cell small { display: block; font-weight: 500; color: var(--muted); font-size: 0.68rem; margin-top: 1px; }
       .name-actions { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-shrink: 0; }
@@ -843,8 +842,8 @@
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}" aria-label="Add a gift for ${esc(p.name)}" title="Add a gift">＋</button>` : '<span class="add-spacer"></span>'}
               ${meta ? `<span class="pmeta">${meta}</span>` : ''}
               ${canHide ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list">✕</button>` : ''}
-              ${actions && isOwner(p) ? `<button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
-              ${actions && !isOwner(p) ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list. Only ${esc(p.addedByEmail || 'the person who added them')} can remove them for everyone.">✕</button>` : ''}
+              ${actions && !p.gifts.length && isOwner(p) ? `<button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
+              ${actions && !p.gifts.length && !isOwner(p) ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list. Only ${esc(p.addedByEmail || 'the person who added them')} can remove them for everyone.">✕</button>` : ''}
             </div></td></tr>`;
           };
           if (isLockedFor(p)) {
