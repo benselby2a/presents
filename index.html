@@ -354,7 +354,7 @@
       </div>
 
       <section class="card suggest hidden" id="suggest"></section>
-      <div class="filters" id="filters" role="group" aria-label="Filter gifts"></div>
+      <div class="filters" id="filters" role="group" aria-label="Filter"></div>
       <main id="people"></main>
 
       <footer class="app-foot">
@@ -654,9 +654,9 @@
         const visible = onScreen.filter((p) => !isLockedFor(p));
         const counts = { research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0), none: visible.filter((p) => !p.gifts.length).length };
         const filtering = filters.research || filters.none;
-        el('filters').innerHTML = `<span class="label">Show</span>
-          <button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Research <span class="n">${counts.research}</span></button>
-          <button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">No gifts <span class="n">${counts.none}</span></button>
+        el('filters').innerHTML = `<span class="label">Filter</span>
+          <button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Present Research <span class="n">${counts.research}</span></button>
+          <button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding Gifts <span class="n">${counts.none}</span></button>
           ${filtering ? '<button type="button" class="clear" data-filter="clear">Show all</button>' : ''}`;
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
           if (isLockedFor(p)) return out;
