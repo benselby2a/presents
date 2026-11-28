@@ -315,6 +315,8 @@
 
       const el = (id) => document.getElementById(id);
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      // Capitalise the first letter of every word (leaves the rest as typed, so "McDonald" / "LEGO" survive).
+      const titleCase = (str) => str.trim().replace(/\s+/g, ' ').replace(/(^|[\s\-\/(])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase());
       const byName = (a, b) => a.name.localeCompare(b.name);
       const find = (id) => people.find((p) => p.id === Number(id));
 
@@ -484,7 +486,7 @@
       el('people').addEventListener('submit', (e) => {
         const f = e.target.closest('[data-add-gift]'); if (!f) return;
         e.preventDefault();
-        const name = f.querySelector('input[type="text"]').value.trim(); if (!name) return;
+        const name = titleCase(f.querySelector('input[type="text"]').value); if (!name) return;
         const p = find(f.dataset.addGift);
         p.gifts.push({ id: nextId++, name, stage: 0, online: f.querySelector('[data-new-online]').checked });
         render();
@@ -588,7 +590,7 @@
       }
       el('person-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const name = el('f-name').value.trim(); if (!name) return;
+        const name = titleCase(el('f-name').value); if (!name) return;
         if (editing) {
           Object.assign(editing, { name, birthday: el('f-bday').value, xmas: el('f-xmas').checked });
           if (isOwner(editing)) editing.hidden = el('f-hidden').checked;
@@ -604,6 +606,7 @@
         viewer = e.target.value; render(); renderDb(); toast(`Viewing as ${viewerEmail()}`);
       });
 
+      people.forEach((p) => { p.name = titleCase(p.name); p.gifts.forEach((g) => { g.name = titleCase(g.name); }); });
       render();
     </script>
   </body>
