@@ -57,7 +57,6 @@
         --s-ordered:  #1d4ed8;  --s-ordered-bg:  #dbeafe;
         --s-arrived:  #7c3aed;  --s-arrived-bg:  #ede9fe;
         --s-wrapped:  #047857;  --s-wrapped-bg:  #d1fae5;
-        --s-given:    #0e7490;  --s-given-bg:    #cffafe;
       }
       :root { color-scheme: light; }
       :root[data-theme="dark"] { color-scheme: dark; }
@@ -76,7 +75,6 @@
         --s-ordered:  #93c5fd;  --s-ordered-bg:  #1e2f52;
         --s-arrived:  #c4b5fd;  --s-arrived-bg:  #2f2552;
         --s-wrapped:  #6ee7b7;  --s-wrapped-bg:  #12372b;
-        --s-given:    #67e8f9;  --s-given-bg:    #123a44;
       }
       * { box-sizing: border-box; }
       button, input, select { font: inherit; -webkit-appearance: none; appearance: none; }
@@ -124,14 +122,13 @@
       .name-actions button.add:active { transform: scale(0.97); }
       .name-actions button.rm { color: var(--muted); font-weight: 500; }
       .name-actions button.rm:hover { color: var(--danger); text-decoration: underline; }
-      .gift-table { min-width: 540px; }
+      .gift-table { min-width: 480px; }
       .c-item { width: 177px; } .c-dot { width: 68px; } .c-rm { width: 30px; }
       th[data-help] { cursor: help; }
       .toast { max-width: 86vw; text-align: center; border-radius: 14px; }
       .gift-table td.item-cell { overflow-wrap: break-word; font-weight: 600; }
       @media (max-width: 380px) {
         .gift-table { font-size: 0.8rem; }
-        .gift-table td.item-cell small.given-note { font-size: 0.62rem; }
       }
       .gift-table tr.done td.item-cell { color: var(--muted); }
       .gift-table td.ctr { text-align: center; vertical-align: middle; padding-left: 2px; padding-right: 2px; }
@@ -205,11 +202,10 @@
       .step { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: var(--c); border-radius: 8px; font-weight: 700; cursor: pointer; transition: transform 90ms ease; }
       .step:active { transform: scale(0.95); }
       .step.s0 { --c: var(--s-research); } .step.s1 { --c: var(--s-ordered); } .step.s2 { --c: var(--s-arrived); }
-      .step.s3 { --c: var(--s-wrapped); }  .step.s4 { --c: var(--s-given); }
+      .step.s3 { --c: var(--s-wrapped); }
       .step.past { opacity: 0.7; }
       .step.on { background: var(--c); border-color: var(--c); color: #fff; opacity: 1; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
       [data-theme="dark"] .step.on { color: #111827; }
-      .given-note { display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
       .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
       .gift-add { display: flex; gap: 8px; margin-top: 8px; }
 
@@ -388,16 +384,13 @@
     </div>
 
     <script>
-      const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped', 'Given'];
+      const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
       const STAGE_HELP = [
         'Still deciding what to get. Ideas and price checking.',
         'Bought or ordered, waiting for it to arrive.',
         'It has arrived and is ready to be wrapped.',
         'Wrapped and ready to give.',
-        'Handed over. It clears from the list after a week.',
       ];
-      const GIVEN = STAGES.length - 1;
-      const GIVEN_KEEP_DAYS = 7;   // gifts marked Given stay on the list this long, then drop off
       const DAY_MS = 86400000;
       const COLOURS = ['#be2f4a', '#0f766e', '#7c3aed', '#b45309', '#1d4ed8', '#047857'];
       const SUGGEST_DAYS = 30;
@@ -423,7 +416,7 @@
           { id: 11, name: 'Cashmere scarf', stage: 1 }, { id: 12, name: 'Garden kneeler', stage: 0 } ] },
         { id: 2, name: 'Dad',        birthday: '1960-09-02', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: true, gifts: [
           { id: 21, name: 'Walking boots', stage: 2 },
-          { id: 22, name: 'Birthday card', stage: GIVEN, givenAt: Date.now() - 3 * DAY_MS } ] },
+          { id: 22, name: 'Birthday card', stage: 3 } ] },
         { id: 3, name: 'Emily',      birthday: '2016-12-20', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
           { id: 31, name: 'Lego Friends set', stage: 3 }, { id: 32, name: 'Art easel with adjustable legs and paint tray', stage: 2 }, { id: 33, name: 'Book token', stage: 0 } ] },
         { id: 4, name: 'Gran',       birthday: isoIn(9, new Date().getFullYear() - 80),  xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
@@ -518,12 +511,6 @@
         render(); close('modal-add'); toast(`Added ${todo.length} for Christmas`);
       }
 
-      /* ── Given gifts drop off the list after a week ── */
-      function givenNote(g) {
-        const left = Math.max(1, Math.ceil((g.givenAt + GIVEN_KEEP_DAYS * DAY_MS - Date.now()) / DAY_MS));
-        const ago = Math.floor((Date.now() - g.givenAt) / DAY_MS);
-        return `Given ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`} · clears from the list in ${left} day${left === 1 ? '' : 's'}`;
-      }
       /* ── Idle people drop off the screen ──
          Someone put on the screen with no gifts added within two weeks, and with no birthday
          coming up and no Christmas coming up, is hidden again. They stay in the Recipients list. */
@@ -546,12 +533,8 @@
         });
       }
 
-      // Runs each time the app is opened (and when it comes back to the foreground).
-      function purgeGiven() {
-        const cutoff = Date.now() - GIVEN_KEEP_DAYS * DAY_MS;
-        people.forEach((p) => { p.gifts = p.gifts.filter((g) => !(g.stage === GIVEN && g.givenAt && g.givenAt < cutoff)); });
-      }
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { purgeGiven(); hideIdle(); render(); } });
+      // Runs each time the app comes back to the foreground.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { hideIdle(); render(); } });
 
       /* ── Hiding the birthday box (remembered in this browser) ──
          A dismissal is stored per person AND per upcoming birthday date, so next year's
@@ -610,13 +593,13 @@
 
       function tableHtml(shown) {
         const body = !shown.length
-          ? `<tbody class="grp"><tr><td colspan="7" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</div></td></tr></tbody>`
+          ? `<tbody class="grp"><tr><td colspan="6" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</div></td></tr></tbody>`
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
           const personRow = (actions, canHide) => {
             const meta = [bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ');
-            return `<tr class="person-row"><td colspan="7"><div class="person-line sticky-in">
+            return `<tr class="person-row"><td colspan="6"><div class="person-line sticky-in">
               <b class="pname">${esc(p.name)}</b>
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}">＋ Gift</button>` : '<span class="add-spacer"></span>'}
               ${meta ? `<span class="pmeta">${meta}</span>` : ''}
@@ -625,34 +608,33 @@
             </div></td></tr>`;
           };
           if (isLockedFor(p)) {
-            return `<tbody class="grp">${personRow(false, true)}<tr><td colspan="7" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></div></td></tr></tbody>`;
+            return `<tbody class="grp">${personRow(false, true)}<tr><td colspan="6" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></div></td></tr></tbody>`;
           }
-          const addRow = `<tr class="add-row hidden"><td colspan="7"><div class="sticky-in">
+          const addRow = `<tr class="add-row hidden"><td colspan="6"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
                 <input type="text" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" />
                 <button class="icon-btn primary" type="submit">Add</button>
               </form></div></td></tr>`;
           if (!p.gifts.length) {
-            return `<tbody class="grp">${personRow(true)}<tr><td colspan="7" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
+            return `<tbody class="grp">${personRow(true)}<tr><td colspan="6" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell">${esc(g.name)}${g.stage === GIVEN ? `<small class="given-note">${givenNote(g)} <button type="button" class="clear-link" data-del-gift="${p.id}:${g.id}">Clear now</button></small>` : ''}</td>
+              <td class="item-cell">${esc(g.name)}</td>
               ${STAGES.map((st, k) => `<td class="ctr c${k}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${st}</button></td>`).join('')}
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
-        }).join('<tbody class="gap" aria-hidden="true"><tr><td colspan="7"></td></tr></tbody>');
+        }).join('<tbody class="gap" aria-hidden="true"><tr><td colspan="6"></td></tr></tbody>');
         return `<div class="table-wrap"><table class="gift-table">
           <colgroup><col class="c-item">${STAGES.map(() => '<col class="c-dot">').join('')}<col class="c-rm"></colgroup>
-          <thead><tr><th class="add-th" colspan="7"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
+          <thead><tr><th class="add-th" colspan="6"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
           ${body}</table></div>`;
       }
 
       function setStage(pid, gid, st) {
         const g = find(pid).gifts.find((x) => x.id === gid);
         g.stage = st;
-        if (st === GIVEN) g.givenAt = Date.now(); else delete g.givenAt;
       }
 
       function toast(msg, ms = 1700) {
@@ -846,7 +828,6 @@
 
       people.forEach((p) => { p.name = titleCase(p.name); p.gifts.forEach((g) => { g.name = titleCase(g.name); }); });
       people.forEach((p) => { if (p.onScreen && !p.onScreenAt) p.onScreenAt = Date.now(); });
-      purgeGiven();
       hideIdle();
       render();
     </script>
