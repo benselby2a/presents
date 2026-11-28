@@ -720,9 +720,15 @@
           const xmasSoon = p.xmas && christmasIsComing();
           if (!birthdaySoon && !xmasSoon) idle.push(p);
         });
-        if (idle.length) {                                    // shared screen: persist so it stays hidden for both of you
-          idle.forEach((p) => { p.onScreen = false; });
-          sync(() => updateMany(idle, () => ({ on_screen: false })), () => idle.forEach((p) => { p.onScreen = true; }), "Couldn't tidy the screen");
+        const mine = idle.filter(isOwner), others = idle.filter((p) => !isOwner(p));
+        if (mine.length) {                                    // shared screen: persist so it stays hidden for both of you
+          mine.forEach((p) => { p.onScreen = false; });
+          sync(() => updateMany(mine, () => ({ on_screen: false })), () => mine.forEach((p) => { p.onScreen = true; }), "Couldn't tidy the screen");
+        }
+        if (others.length) {                                  // only the author may remove from the shared screen, so hide just for me
+          const prev = new Map(others.map((p) => [p, p.offFor || []]));
+          others.forEach((p) => { p.offFor = [...new Set([...(p.offFor || []), me.id])]; });
+          sync(() => updateMany(others, (p) => ({ hidden_from: p.offFor })), () => others.forEach((p) => { p.offFor = prev.get(p); }), "Couldn't tidy the screen");
         }
       }
 
@@ -824,7 +830,8 @@
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}">＋ Gift</button>` : '<span class="add-spacer"></span>'}
               ${meta ? `<span class="pmeta">${meta}</span>` : ''}
               ${canHide ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list">✕</button>` : ''}
-              ${actions ? `<button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
+              ${actions && isOwner(p) ? `<button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
+              ${actions && !isOwner(p) ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list. Only ${esc(p.addedByEmail || 'the person who added them')} can remove them for everyone.">✕</button>` : ''}
             </div></td></tr>`;
           };
           if (isLockedFor(p)) {
@@ -865,7 +872,7 @@
          Tap any status to jump straight to it. Or press the highlighted status and drag it left/right
          (mouse or finger); it snaps to the nearest status and is saved when you let go. Only the
          highlighted button captures touch, so the rest of the table can still be scrolled sideways. */
-      let lastDragEnd = 0;
+      let lastDragEnd = -1e9;     // (not 0: a click in the first 350ms after load must not look like the end of a drag)
       function previewStage(row, idx) {
         row.querySelectorAll('.step').forEach((b, k) => {
           b.classList.toggle('on', k === idx); b.classList.toggle('past', k < idx); b.classList.toggle('far', k > idx + 1); b.setAttribute('aria-pressed', String(k === idx));
@@ -986,6 +993,7 @@
             () => { p.gifts.splice(Math.min(i, p.gifts.length), 0, gone); }, "Couldn't delete the gift");
         } else if (t.dataset.remove) {
           const p = find(t.dataset.remove);
+          if (!isOwner(p)) { toast(`Only ${p.addedByEmail || 'the person who added them'} can remove ${p.name} for everyone. Use Hide from my list.`, 3200); return; }
           const n = p.gifts.length;
           confirmBox(`Remove ${p.name}?`,
             n ? `This takes ${p.name} off the screen and deletes ${n} gift${n === 1 ? '' : 's'} you've added for them. They stay in your Recipients list.`
