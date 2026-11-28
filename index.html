@@ -12,16 +12,33 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon.svg" />
     <script>
-      // Same hub hand-shake as the other apps: follow the hub's theme when embedded.
+      // Theme. Inside the hub, follow the hub's theme (same hand-shake as the other apps).
+      // On its own, follow the device's light/dark setting. There is deliberately no on-screen
+      // toggle yet; the hub (or the device) decides.
       var inHub = window !== window.parent;
       var TRUSTED_HUB_ORIGINS = ['https://benselby2a.github.io'];
+      var THEME_COLOURS = { light: '#eef3fb', dark: '#111827' };
+      function applyTheme(value) {
+        var t = value === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', THEME_COLOURS[t]);
+      }
       if (inHub) {
         document.documentElement.setAttribute('data-hub', '');
         window.addEventListener('message', function (e) {
           if (e.source !== window.parent) return;
           if (TRUSTED_HUB_ORIGINS.indexOf(e.origin) === -1) return;
-          if (e.data && e.data.type === 'theme') document.documentElement.setAttribute('data-theme', e.data.value);
+          if (e.data && e.data.type === 'theme') applyTheme(e.data.value);
         });
+      }
+      var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      if (systemDark) {
+        applyTheme(systemDark.matches ? 'dark' : 'light');
+        // Standalone only: keep following the device. In the hub, the hub's messages win.
+        var onSystemChange = function (e) { if (!inHub) applyTheme(e.matches ? 'dark' : 'light'); };
+        if (systemDark.addEventListener) systemDark.addEventListener('change', onSystemChange);
+        else if (systemDark.addListener) systemDark.addListener(onSystemChange);
       }
     </script>
     <style>
@@ -42,6 +59,8 @@
         --s-wrapped:  #047857;  --s-wrapped-bg:  #d1fae5;
         --s-given:    #0e7490;  --s-given-bg:    #cffafe;
       }
+      :root { color-scheme: light; }
+      :root[data-theme="dark"] { color-scheme: dark; }
       [data-theme="dark"] {
         --bg: #111827;
         --surface: #1f2937;
@@ -101,6 +120,7 @@
       .dot.on.s2 { background: var(--s-arrived);  border-color: var(--s-arrived);  color: #fff; }
       .dot.on.s3 { background: var(--s-wrapped);  border-color: var(--s-wrapped);  color: #fff; }
       .dot.on.s4 { background: var(--s-given);    border-color: var(--s-given);    color: #fff; }
+      [data-theme="dark"] .dot.on { color: #111827; }
       .gift-table td.item-cell { overflow-wrap: break-word; font-weight: 600; }
       @media (max-width: 380px) {
         .gift-table { font-size: 0.8rem; }
