@@ -1,6 +1,6 @@
 {
-  "name": "Presents",
-  "short_name": "Presents",
+  "name": "MPT",
+  "short_name": "MPT",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
