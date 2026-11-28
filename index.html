@@ -165,6 +165,13 @@
       .signed-in { text-align: center; color: var(--muted); font-size: 0.74rem; margin: 10px 0 0; }
       .signed-in b { color: var(--text); font-weight: 600; word-break: break-all; }
       .signed-in button { border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+      .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+      .filters .label { font-size: 0.74rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+      .chip { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; min-height: 34px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+      .chip .n { font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--surface-raised); border-radius: 999px; padding: 0 6px; }
+      .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+      .chip[aria-pressed="true"] .n { background: rgb(255 255 255 / 0.25); color: #fff; }
+      .filters .clear { border: 0; background: none; color: var(--brand); font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0 2px; }
       .app-foot { margin-top: 4px; }
       .app-foot .icon-btn { width: 100%; }
       .toolbar { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -347,6 +354,7 @@
       </div>
 
       <section class="card suggest hidden" id="suggest"></section>
+      <div class="filters" id="filters" role="group" aria-label="Filter gifts"></div>
       <main id="people"></main>
 
       <footer class="app-foot">
@@ -442,6 +450,7 @@
 
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
+      const filters = { research: false, none: false };
       const STAGE_VARS = ['--s-research', '--s-ordered', '--s-arrived', '--s-wrapped'];
       const STAGE_HELP = [
         'Still deciding what to get. Ideas and price checking.',
@@ -639,7 +648,23 @@
           : '';
         box.classList.toggle('collapsed', !suggestOpen);
 
-        const shown = people.filter(isShown).sort(byName);
+        const onScreen = people.filter(isShown).sort(byName);
+        // Filters: Research = only gifts still at the first stage; No gifts = people with nothing added yet.
+        // Both on = either. People whose presents are hidden from you can't be judged, so they drop out while filtering.
+        const visible = onScreen.filter((p) => !isLockedFor(p));
+        const counts = { research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0), none: visible.filter((p) => !p.gifts.length).length };
+        const filtering = filters.research || filters.none;
+        el('filters').innerHTML = `<span class="label">Show</span>
+          <button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Research <span class="n">${counts.research}</span></button>
+          <button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">No gifts <span class="n">${counts.none}</span></button>
+          ${filtering ? '<button type="button" class="clear" data-filter="clear">Show all</button>' : ''}`;
+        const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
+          if (isLockedFor(p)) return out;
+          const research = filters.research ? p.gifts.filter((g) => g.stage === 0) : [];
+          if (research.length) out.push({ ...p, gifts: research });
+          else if (filters.none && !p.gifts.length) out.push(p);
+          return out;
+        }, []);
         const wrap = document.querySelector('.table-wrap');
         const scrollLeft = wrap ? wrap.scrollLeft : 0;                  // keep the sideways scroll position when the table redraws
         el('people').innerHTML = tableHtml(shown);
@@ -654,7 +679,7 @@
 
       function tableHtml(shown) {
         const body = !shown.length
-          ? `<tbody class="grp"><tr><td colspan="6" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</div></td></tr></tbody>`
+          ? `<tbody class="grp"><tr><td colspan="6" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${filters.research || filters.none ? 'Nothing matches these filters.' : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
@@ -755,6 +780,13 @@
         if (e.target.closest('[data-suggest-hide]')) { dismissCurrentBirthdays(); render(); toast('Hidden. It comes back when a new birthday is coming up.', 2800); return; }
         const b = e.target.closest('[data-suggest]'); if (!b) return;
         const p = find(b.dataset.suggest); putOnScreen(p); render(); toast(`${p.name} added`);
+      });
+
+      el('filters').addEventListener('click', (e) => {
+        const f = e.target.closest('[data-filter]'); if (!f) return;
+        if (f.dataset.filter === 'clear') { filters.research = false; filters.none = false; }
+        else filters[f.dataset.filter] = !filters[f.dataset.filter];
+        render();
       });
 
       el('people').addEventListener('click', (e) => {
