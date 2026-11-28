@@ -168,9 +168,12 @@
 
       /* Suggestions */
       .suggest { background: var(--brand-soft); border-color: transparent; }
+      .suggest-bar { display: flex; align-items: center; gap: 8px; }
+      .suggest-bar .suggest-head { flex: 1; }
+      .suggest-hide { border: 0; background: none; color: var(--muted); font-size: 0.74rem; font-weight: 600; cursor: pointer; padding: 4px 2px; text-decoration: underline; flex-shrink: 0; }
       .suggest-head { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; background: none; padding: 0; margin: 0; color: var(--brand); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; text-align: left; }
       .suggest[aria-hidden] { display: none; }
-      .suggest:not(.collapsed) .suggest-head { margin-bottom: 8px; }
+      .suggest:not(.collapsed) .suggest-bar { margin-bottom: 8px; }
       .suggest h2 { margin: 0 0 8px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--brand); }
       .suggest-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
       .suggest-row + .suggest-row { border-top: 1px solid var(--border); }
@@ -470,6 +473,25 @@
       }
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { purgeGiven(); hideIdle(); render(); } });
 
+      /* ── Hiding the birthday box (remembered in this browser) ──
+         A dismissal is stored per person AND per upcoming birthday date, so next year's
+         birthday, or anyone newly inside the 30-day window, brings the box back. */
+      const DISMISS_KEY = 'presents-dismissed-birthdays';
+      const birthdayKey = (p, days) => `${p.id}@${new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10)}`;
+      function loadDismissed() {
+        try {
+          const keys = JSON.parse(localStorage.getItem(DISMISS_KEY) || '[]');
+          const today = new Date().toISOString().slice(0, 10);
+          return new Set(keys.filter((k) => k.split('@')[1] >= today));   // drop birthdays already past
+        } catch (e) { return new Set(); }
+      }
+      function dismissCurrentBirthdays() {
+        const keys = loadDismissed();
+        people.filter((p) => !isShown(p) && p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS)
+              .forEach((p) => keys.add(birthdayKey(p, daysToBirthday(p.birthday))));
+        try { localStorage.setItem(DISMISS_KEY, JSON.stringify([...keys])); } catch (e) {}
+      }
+
       /* ── Main screen ───────────────────────────── */
       function render() {
         // Suggestion box: birthdays in the next month for people not already on screen
@@ -477,11 +499,16 @@
           .filter((p) => !isShown(p) && p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS)
           .map((p) => ({ p, days: daysToBirthday(p.birthday) }))
           .sort((a, b) => a.days - b.days);
+        // Hidden by the user? Stay hidden until a birthday appears that they haven't dismissed yet.
+        const dismissed = loadDismissed();
+        const hasNew = soon.some(({ p, days }) => !dismissed.has(birthdayKey(p, days)));
+        const showBox = soon.length > 0 && hasNew;
         const box = el('suggest');
-        box.classList.toggle('hidden', !soon.length);
-        box.innerHTML = soon.length
-          ? `<button class="suggest-head" data-suggest-toggle type="button" aria-expanded="${suggestOpen}">
-               <span>🎂 Birthdays in the next month (${soon.length})</span><span class="chev">${suggestOpen ? '▴' : '▾'}</span></button>`
+        box.classList.toggle('hidden', !showBox);
+        box.innerHTML = showBox
+          ? `<div class="suggest-bar"><button class="suggest-head" data-suggest-toggle type="button" aria-expanded="${suggestOpen}">
+               <span>🎂 Birthdays in the next month (${soon.length})</span><span class="chev">${suggestOpen ? '▴' : '▾'}</span></button>
+               <button class="suggest-hide" data-suggest-hide type="button" title="Hide until a new birthday comes up">Hide</button></div>`
             + (suggestOpen ? soon.map(({ p, days }) => `
               <div class="suggest-row">
                 <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
@@ -551,6 +578,7 @@
 
       el('suggest').addEventListener('click', (e) => {
         if (e.target.closest('[data-suggest-toggle]')) { suggestOpen = !suggestOpen; render(); return; }
+        if (e.target.closest('[data-suggest-hide]')) { dismissCurrentBirthdays(); render(); toast('Hidden. It comes back when a new birthday is coming up.', 2800); return; }
         const b = e.target.closest('[data-suggest]'); if (!b) return;
         const p = find(b.dataset.suggest); putOnScreen(p); render(); toast(`${p.name} added`);
       });
