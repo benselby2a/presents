@@ -245,7 +245,7 @@
       .step:active { transform: scale(0.95); }
       .step.s0 { --c: var(--s-research); } .step.s1 { --c: var(--s-ordered); } .step.s2 { --c: var(--s-arrived); }
       .step.s3 { --c: var(--s-wrapped); }
-      .step.past { color: color-mix(in srgb, var(--c) 38%, var(--surface)); border-color: color-mix(in srgb, var(--c) 16%, var(--surface)); background: color-mix(in srgb, var(--c) 5%, var(--surface)); font-weight: 600; }
+      .step.past, .step.far { color: color-mix(in srgb, var(--c) 38%, var(--surface)); border-color: color-mix(in srgb, var(--c) 16%, var(--surface)); background: color-mix(in srgb, var(--c) 5%, var(--surface)); font-weight: 600; }
       /* Slider track running through the four buttons; the chosen button is the draggable thumb */
       .gift-table td.st { position: relative; }
       /* The bar between statuses is one flat colour taken from the row (the current status), button to button. */
@@ -821,14 +821,14 @@
       }
       window.addEventListener('resize', setVisibleWidth);
 
-      // The status control shows just three slots: the previous status, the current one and the next one. Tapping the
-      // previous or next one moves the present there and the three slots re-centre on it. (No sideways scrolling.)
+      // The status control always shows three statuses, so it never needs sideways scrolling. The window is centred on the
+      // current status where it can be, otherwise it shows the next two (at the start) or the previous two (at the end).
+      // Tapping any visible status moves the present there and the window re-centres.
+      const windowStart = (stage) => Math.max(0, Math.min(stage - 1, STAGES.length - 3));
       function statusSlot(p, g, k, pos) {
-        const last = STAGES.length - 1;
         const edge = `${pos === 0 ? 'st-first' : ''} ${pos === 2 ? 'st-last' : ''}`;
-        if (k < 0 || k > last) return `<td class="ctr st empty ${edge}"></td>`;
         const st = STAGES[k];
-        return `<td class="ctr st ${edge} ${pos === 1 && g.stage === 0 ? 'no-left' : ''} ${pos === 1 && g.stage === last ? 'no-right' : ''}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`;
+        return `<td class="ctr st ${edge}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''} ${k > g.stage + 1 ? 'far' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`;
       }
 
       function tableHtml(shown) {
@@ -865,7 +865,7 @@
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}" style="--rowc: var(${STAGE_VARS[g.stage]})">
               <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button></div></td>
-              ${statusSlot(p, g, g.stage - 1, 0)}${statusSlot(p, g, g.stage, 1)}${statusSlot(p, g, g.stage + 1, 2)}
+              ${[0, 1, 2].map((pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
               <td class="ctr st-end"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -893,7 +893,7 @@
       function previewStage(row, idx) {
         row.querySelectorAll('.step').forEach((b, k) => {
           const st = Number(b.dataset.stage.split(':')[2]);
-          b.classList.toggle('on', st === idx); b.classList.toggle('past', st < idx); b.setAttribute('aria-pressed', String(st === idx));
+          b.classList.toggle('on', st === idx); b.classList.toggle('past', st < idx); b.classList.toggle('far', st > idx + 1); b.setAttribute('aria-pressed', String(st === idx));
         });
         row.style.setProperty('--rowc', `var(${STAGE_VARS[idx]})`);
       }
