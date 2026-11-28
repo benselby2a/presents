@@ -63,7 +63,7 @@
         --border: #e5e7eb;
         --surface-raised: #f9fafb;
         --overlay: rgb(0 0 0 / 0.45);
-        --s-research: #d64545;   /* festive red, lightened */
+        --s-research: #e0645f;   /* festive red, softened */
         --s-ordered:  #e8650a;   /* orange */
         --s-arrived:  #166534;   /* pine green */
         --s-wrapped:  #1e3a8a;   /* navy */
@@ -81,7 +81,7 @@
         --border: #374151;
         --surface-raised: #374151;
         --overlay: rgb(0 0 0 / 0.6);
-        --s-research: #f87171;
+        --s-research: #f29089;
         --s-ordered:  #fb923c;
         --s-arrived:  #86efac;
         --s-wrapped:  #93c5fd;
@@ -607,6 +607,7 @@
       const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people') && document.activeElement.tagName === 'INPUT');
       function scheduleRefresh(ms) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => loadAll(), ms); }
 
+      const giftRank = new Map();      // gift id -> position at first load
       async function loadAll() {
         if (!sbClient || !me.id) return;
         if (dbState.loading) { refreshQueued = true; return; }
@@ -625,6 +626,13 @@
             const arr = byRecipient.get(g.recipient_id) || [];
             arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)) });
             byRecipient.set(g.recipient_id, arr);
+          });
+          // Order each person's presents by status (Research first, Wrapped last) when the app loads. Later refreshes keep
+          // that order so rows don't jump about while you're working; presents added since go to the end.
+          const firstLoad = !dbState.loaded;
+          byRecipient.forEach((arr) => {
+            if (firstLoad) { arr.sort((a, b) => a.stage - b.stage); arr.forEach((g, i) => giftRank.set(g.dbId, i)); }
+            else arr.sort((a, b) => (giftRank.has(a.dbId) ? giftRank.get(a.dbId) : 1e9) - (giftRank.has(b.dbId) ? giftRank.get(b.dbId) : 1e9));
           });
           people.splice(0, people.length, ...(rec.data || []).map((r) => personFromRow(r, byRecipient.get(r.id) || [])));
           dbState.loaded = true; dbState.error = null;
@@ -786,15 +794,15 @@
         // Filters: Research = only gifts still at the first stage; No gifts = people with nothing added yet.
         // Both on = either. People whose presents are hidden from you can't be judged, so they drop out while filtering.
         const visible = onScreen.filter((p) => !isLockedFor(p));
-        const counts = { research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0), none: visible.filter((p) => !p.gifts.length).length };
+        const counts = { all: visible.reduce((n, p) => n + p.gifts.length, 0), research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0), none: visible.filter((p) => !p.gifts.length).length };
         const filtering = filters.research || filters.none;
         // Only offer a filter while something matches it (an active one stays so it can be switched off).
         const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none;
         el('filters').classList.toggle('hidden', !showResearch && !showNone);
         el('filters').innerHTML = (!showResearch && !showNone) ? '' : `<span class="label">Filter</span>
+          <button type="button" class="chip" data-filter="clear" aria-pressed="${!filtering}">All Presents <span class="n">${counts.all}</span></button>
           ${showResearch ? `<button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Present Research <span class="n">${counts.research}</span></button>` : ''}
-          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding Gifts <span class="n">${counts.none}</span></button>` : ''}
-          ${filtering ? '<button type="button" class="clear" data-filter="clear">Show all</button>' : ''}`;
+          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding Gifts <span class="n">${counts.none}</span></button>` : ''}`;
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
           if (isLockedFor(p)) return out;
           const research = filters.research ? p.gifts.filter((g) => g.stage === 0) : [];
@@ -839,7 +847,7 @@
           }
           const addRow = `<tr class="add-row hidden"><td colspan="6"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
-                <input type="text" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" />
+                <input type="text" name="mpt-gift-item" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-1p-ignore data-lpignore="true" />
                 <button class="icon-btn primary" type="submit">Add</button>
               </form></div></td></tr>`;
           if (!p.gifts.length) {
@@ -918,7 +926,7 @@
         const [pid, gid] = btn.dataset.editGift.split(':').map(Number);
         const gift = find(pid).gifts.find((g) => g.id === gid);
         const cell = btn.closest('td');
-        cell.innerHTML = `<input class="item-edit" type="text" maxlength="80" aria-label="Gift name" />`;
+        cell.innerHTML = `<input class="item-edit" type="text" name="mpt-gift-item" maxlength="80" aria-label="Gift name" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-1p-ignore data-lpignore="true" />`;
         const input = cell.querySelector('input');
         input.value = gift.name;
         input.focus(); input.select();
