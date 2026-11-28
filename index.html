@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#eef3fb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Presents" />
+    <title>Presents (mock-up)</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon.svg" />
+    <script>
+      // Same hub hand-shake as the other apps: follow the hub's theme when embedded.
+      var inHub = window !== window.parent;
+      var TRUSTED_HUB_ORIGINS = ['https://benselby2a.github.io'];
+      if (inHub) {
+        document.documentElement.setAttribute('data-hub', '');
+        window.addEventListener('message', function (e) {
+          if (e.source !== window.parent) return;
+          if (TRUSTED_HUB_ORIGINS.indexOf(e.origin) === -1) return;
+          if (e.data && e.data.type === 'theme') document.documentElement.setAttribute('data-theme', e.data.value);
+        });
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #eef3fb;
+        --surface: #ffffff;
+        --text: #111827;
+        --muted: #6b7280;
+        --brand: #be2f4a;
+        --brand-soft: #fdeaee;
+        --danger: #b91c1c;
+        --border: #e5e7eb;
+        --surface-raised: #f9fafb;
+        --overlay: rgb(0 0 0 / 0.45);
+        --s-research: #b45309;  --s-research-bg: #fef3c7;
+        --s-ordered:  #1d4ed8;  --s-ordered-bg:  #dbeafe;
+        --s-arrived:  #7c3aed;  --s-arrived-bg:  #ede9fe;
+        --s-wrapped:  #047857;  --s-wrapped-bg:  #d1fae5;
+      }
+      [data-theme="dark"] {
+        --bg: #111827;
+        --surface: #1f2937;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --brand: #f0627c;
+        --brand-soft: #3a1f29;
+        --danger: #ef4444;
+        --border: #374151;
+        --surface-raised: #374151;
+        --overlay: rgb(0 0 0 / 0.6);
+        --s-research: #fbbf24;  --s-research-bg: #3b2f12;
+        --s-ordered:  #93c5fd;  --s-ordered-bg:  #1e2f52;
+        --s-arrived:  #c4b5fd;  --s-arrived-bg:  #2f2552;
+        --s-wrapped:  #6ee7b7;  --s-wrapped-bg:  #12372b;
+      }
+      * { box-sizing: border-box; }
+      button, input, select { font: inherit; -webkit-appearance: none; appearance: none; }
+      body {
+        margin: 0; min-height: 100vh;
+        font-family: "SF Pro Text", "SF Pro Display", "Avenir Next", "Segoe UI", sans-serif;
+        background: var(--bg); color: var(--text);
+      }
+      .hidden { display: none !important; }
+      .app-shell { max-width: 860px; margin: 0 auto; padding: 12px 12px 110px; }
+      .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
+      .topbar h1 { margin: 0; font-size: 1.5rem; }
+      .app-version { font-size: 0.62em; font-weight: 600; color: var(--muted); }
+      .mock-pill { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+
+      .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+      .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px; text-align: center; }
+      .stat b { display: block; font-size: 1.2rem; }
+      .stat span { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+      .icon-btn {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 10px; padding: 10px 12px; min-height: 44px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+        transition: transform 90ms ease, filter 120ms ease;
+      }
+      .icon-btn:active { transform: translateY(1px) scale(0.98); }
+      .primary { background: var(--brand); color: #fff; border: none; }
+      .primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+      .person { padding: 0; overflow: hidden; }
+      .person-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; width: 100%; background: none; border: 0; color: inherit; text-align: left; }
+      .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; flex-shrink: 0; }
+      .person-main { flex: 1; min-width: 0; }
+      .person-name { font-weight: 700; font-size: 1.02rem; }
+      .person-meta { font-size: 0.78rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+      .xmas-tag { color: var(--brand); font-weight: 600; }
+      .chev { color: var(--muted); transition: transform 150ms; }
+      .person.open .chev { transform: rotate(90deg); }
+      .mini-progress { display: flex; gap: 3px; margin-top: 6px; }
+      .mini-progress i { height: 5px; flex: 1; border-radius: 3px; background: var(--border); max-width: 28px; }
+      .mini-progress i.s0 { background: var(--s-research); } .mini-progress i.s1 { background: var(--s-ordered); }
+      .mini-progress i.s2 { background: var(--s-arrived); }  .mini-progress i.s3 { background: var(--s-wrapped); }
+
+      .person-body { display: none; border-top: 1px solid var(--border); padding: 10px 14px 14px; background: var(--surface-raised); }
+      .person.open .person-body { display: block; }
+      .gift { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+      .gift-row { display: flex; align-items: center; gap: 8px; }
+      .gift-name { flex: 1; font-weight: 600; }
+      .gift.done .gift-name { color: var(--muted); }
+      .del { border: 0; background: none; color: var(--muted); font-size: 1.05rem; cursor: pointer; padding: 4px 6px; }
+      .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+      .step { border: 1px solid var(--border); background: var(--surface-raised); color: var(--muted); border-radius: 8px; padding: 7px 2px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+      .step.on.s0 { background: var(--s-research-bg); color: var(--s-research); border-color: var(--s-research); }
+      .step.on.s1 { background: var(--s-ordered-bg);  color: var(--s-ordered);  border-color: var(--s-ordered); }
+      .step.on.s2 { background: var(--s-arrived-bg);  color: var(--s-arrived);  border-color: var(--s-arrived); }
+      .step.on.s3 { background: var(--s-wrapped-bg);  color: var(--s-wrapped);  border-color: var(--s-wrapped); }
+      .step.past { color: var(--text); }
+      .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 6px 0 10px; }
+      .gift-add { display: flex; gap: 8px; }
+      .gift-add input { flex: 1; }
+      .person-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+      .link-danger { background: none; border: 0; color: var(--danger); font-size: 0.78rem; cursor: pointer; }
+
+      input[type="text"], input[type="date"] {
+        width: 100%; padding: 10px; min-height: 44px; border: 1px solid var(--border); border-radius: 10px;
+        background: var(--surface); color: var(--text); font-size: 0.95rem;
+      }
+      input:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+      .fab { position: fixed; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; font-size: 1.8rem; box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); cursor: pointer; z-index: 5; }
+
+      .modal { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+      .modal-content { background: var(--surface); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px; }
+      .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+      .modal-header h2 { margin: 0; font-size: 1.1rem; }
+      .field { display: block; margin-bottom: 12px; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+      .field input { margin-top: 4px; }
+      .check { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 14px; cursor: pointer; background: var(--surface-raised); }
+      .check input { position: absolute; opacity: 0; pointer-events: none; }
+      .box { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; color: transparent; flex-shrink: 0; }
+      .check input:checked + .box { background: var(--brand); border-color: var(--brand); color: #fff; }
+      .check input:focus-visible + .box { outline: 2px solid var(--brand); outline-offset: 2px; }
+      .check-text { font-weight: 600; font-size: 0.95rem; color: var(--text); }
+      .check-text small { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+      .modal-actions { display: flex; gap: 8px; } .modal-actions .icon-btn { flex: 1; }
+      .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; z-index: 30; }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <h1>🐳🎁 Presents <span class="app-version">mock-up</span></h1>
+        <span class="mock-pill">Sample data</span>
+      </header>
+
+      <section class="summary" id="summary" aria-label="Gift progress"></section>
+      <main id="people"></main>
+    </div>
+
+    <button class="fab" id="fab" type="button" aria-label="Add person">＋</button>
+
+    <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <form class="modal-content" id="person-form" autocomplete="off">
+        <div class="modal-header">
+          <h2 id="modal-title">Add person</h2>
+          <button class="icon-btn" type="button" id="modal-close" aria-label="Close">✕</button>
+        </div>
+        <label class="field">Name
+          <input type="text" id="f-name" placeholder="e.g. Grandma" required />
+        </label>
+        <label class="field">Birthday (optional)
+          <input type="date" id="f-bday" />
+        </label>
+        <label class="check">
+          <input type="checkbox" id="f-xmas" checked />
+          <span class="box">✓</span>
+          <span class="check-text">Buy a Christmas present each year<small>Shows them in your Christmas list</small></span>
+        </label>
+        <div class="modal-actions">
+          <button class="icon-btn" type="button" id="modal-cancel">Cancel</button>
+          <button class="icon-btn primary" type="submit">Add to list</button>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped Up'];
+      const COLOURS = ['#be2f4a', '#0f766e', '#7c3aed', '#b45309', '#1d4ed8', '#047857'];
+      let nextId = 100;
+
+      // Sample data only — the real app will read/write the shared hub Supabase project.
+      const people = [
+        { id: 1, name: 'Mum', birthday: '1962-03-14', xmas: true, open: true, gifts: [
+          { id: 11, name: 'Cashmere scarf', stage: 1 },
+          { id: 12, name: 'Garden kneeler', stage: 0 },
+        ]},
+        { id: 2, name: 'Dad', birthday: '1960-09-02', xmas: true, open: false, gifts: [
+          { id: 21, name: 'Walking boots', stage: 2 },
+        ]},
+        { id: 3, name: 'Emily', birthday: '2016-12-20', xmas: true, open: false, gifts: [
+          { id: 31, name: 'Lego Friends set', stage: 3 },
+          { id: 32, name: 'Art easel', stage: 2 },
+          { id: 33, name: 'Book token', stage: 0 },
+        ]},
+        { id: 4, name: 'Uncle Pete', birthday: '', xmas: false, open: false, gifts: [] },
+      ];
+
+      const el = (id) => document.getElementById(id);
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function birthdayText(iso) {
+        if (!iso) return null;
+        const [y, m, d] = iso.split('-').map(Number);
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        let next = new Date(today.getFullYear(), m - 1, d);
+        if (next < today) next = new Date(today.getFullYear() + 1, m - 1, d);
+        const days = Math.round((next - today) / 86400000);
+        const label = new Date(2000, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        const when = days === 0 ? 'today 🎂' : days === 1 ? 'tomorrow' : `in ${days} days`;
+        return `🎂 ${label} · ${when}`;
+      }
+
+      function render() {
+        // Summary: how many gifts sit at each stage
+        const counts = [0, 0, 0, 0];
+        people.forEach((p) => p.gifts.forEach((g) => counts[g.stage]++));
+        el('summary').innerHTML = STAGES.map((s, i) =>
+          `<div class="stat"><b style="color:var(--s-${['research','ordered','arrived','wrapped'][i]})">${counts[i]}</b><span>${s}</span></div>`).join('');
+
+        const sorted = [...people].sort((a, b) => a.name.localeCompare(b.name));
+        el('people').innerHTML = sorted.map((p) => {
+          const bday = birthdayText(p.birthday);
+          const colour = COLOURS[p.id % COLOURS.length];
+          const meta = [
+            bday ? `<span>${bday}</span>` : '',
+            p.xmas ? `<span class="xmas-tag">🎄 Christmas each year</span>` : '',
+            `<span>${p.gifts.length} gift${p.gifts.length === 1 ? '' : 's'}</span>`,
+          ].join('');
+          const bars = p.gifts.length ? `<div class="mini-progress">${p.gifts.map((g) => `<i class="s${g.stage}"></i>`).join('')}</div>` : '';
+          const gifts = p.gifts.length
+            ? p.gifts.map((g) => `
+              <div class="gift ${g.stage === 3 ? 'done' : ''}">
+                <div class="gift-row">
+                  <span>🎁</span><span class="gift-name">${esc(g.name)}</span>
+                  <button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Remove ${esc(g.name)}">✕</button>
+                </div>
+                <div class="stepper" role="group" aria-label="Stage for ${esc(g.name)}">
+                  ${STAGES.map((s, i) => `<button type="button" class="step s${i} ${g.stage === i ? 'on' : ''} ${i < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${i}" aria-pressed="${g.stage === i}">${i < g.stage ? '✓ ' : ''}${s}</button>`).join('')}
+                </div>
+              </div>`).join('')
+            : `<p class="empty">No gifts yet — add the first idea below.</p>`;
+          return `
+            <section class="card person ${p.open ? 'open' : ''}">
+              <button class="person-head" data-toggle="${p.id}" aria-expanded="${p.open}">
+                <span class="avatar" style="background:${colour}">${esc(p.name[0].toUpperCase())}</span>
+                <span class="person-main">
+                  <div class="person-name">${esc(p.name)}</div>
+                  <div class="person-meta">${meta}</div>
+                  ${bars}
+                </span>
+                <span class="chev">›</span>
+              </button>
+              <div class="person-body">
+                ${gifts}
+                <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
+                  <input type="text" placeholder="Add a gift…" required aria-label="New gift for ${esc(p.name)}" />
+                  <button class="icon-btn primary" type="submit">Add</button>
+                </form>
+                <div class="person-actions"><button class="link-danger" data-del-person="${p.id}">Remove ${esc(p.name)}</button></div>
+              </div>
+            </section>`;
+        }).join('') || '<p class="empty">No one yet — tap ＋ to add a person.</p>';
+      }
+
+      function toast(msg) {
+        const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+        document.body.appendChild(t); setTimeout(() => t.remove(), 1600);
+      }
+
+      el('people').addEventListener('click', (e) => {
+        const t = e.target.closest('[data-toggle],[data-stage],[data-del-gift],[data-del-person]');
+        if (!t) return;
+        if (t.dataset.toggle) { const p = people.find((x) => x.id == t.dataset.toggle); p.open = !p.open; }
+        else if (t.dataset.stage) {
+          const [pid, gid, st] = t.dataset.stage.split(':').map(Number);
+          people.find((x) => x.id === pid).gifts.find((g) => g.id === gid).stage = st;
+        } else if (t.dataset.delGift) {
+          const [pid, gid] = t.dataset.delGift.split(':').map(Number);
+          const p = people.find((x) => x.id === pid); p.gifts = p.gifts.filter((g) => g.id !== gid);
+        } else if (t.dataset.delPerson) {
+          const i = people.findIndex((x) => x.id == t.dataset.delPerson);
+          if (confirm(`Remove ${people[i].name} and their gifts?`)) people.splice(i, 1);
+        }
+        render();
+      });
+
+      el('people').addEventListener('submit', (e) => {
+        const f = e.target.closest('[data-add-gift]');
+        if (!f) return;
+        e.preventDefault();
+        const input = f.querySelector('input');
+        const name = input.value.trim();
+        if (!name) return;
+        const p = people.find((x) => x.id == f.dataset.addGift);
+        p.gifts.push({ id: nextId++, name, stage: 0 });
+        render();
+        const again = document.querySelector(`[data-add-gift="${p.id}"] input`); if (again) again.focus();
+      });
+
+      // Add-person modal
+      const modal = el('modal');
+      const openModal = () => { modal.classList.remove('hidden'); el('f-name').focus(); };
+      const closeModal = () => { modal.classList.add('hidden'); el('person-form').reset(); el('f-xmas').checked = true; };
+      el('fab').addEventListener('click', openModal);
+      el('modal-close').addEventListener('click', closeModal);
+      el('modal-cancel').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+      el('person-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = el('f-name').value.trim();
+        if (!name) return;
+        people.push({ id: nextId++, name, birthday: el('f-bday').value, xmas: el('f-xmas').checked, open: true, gifts: [] });
+        closeModal(); render(); toast(`${name} added`);
+      });
+
+      render();
+    </script>
+  </body>
+</html>

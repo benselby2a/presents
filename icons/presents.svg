@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a61e3a"/>
+      <stop offset="100%" stop-color="#d9534f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="188" fill="#ffffff20"/>
+  <!-- Whale body -->
+  <ellipse cx="250" cy="200" rx="90" ry="55" fill="#4fc3f7"/>
+  <ellipse cx="250" cy="210" rx="75" ry="40" fill="#29b6f6"/>
+  <!-- Whale tail -->
+  <path d="M340 195 Q370 165 365 140 Q355 160 340 170 Q345 155 335 135 Q330 160 320 175" fill="#4fc3f7"/>
+  <!-- Whale eye -->
+  <circle cx="195" cy="190" r="8" fill="#fff"/>
+  <circle cx="197" cy="189" r="4" fill="#1a1a2e"/>
+  <!-- Whale mouth -->
+  <path d="M165 210 Q195 225 230 215" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round"/>
+  <!-- Whale spout -->
+  <path d="M220 150 Q215 130 205 120 M220 150 Q225 128 235 118" fill="none" stroke="#81d4fa" stroke-width="4" stroke-linecap="round"/>
+  <!-- Gift box -->
+  <rect x="195" y="325" width="120" height="80" rx="6" fill="#2e9e5b"/>
+  <rect x="187" y="300" width="136" height="32" rx="6" fill="#3fbf72"/>
+  <!-- Ribbon -->
+  <rect x="241" y="300" width="28" height="105" fill="#ffd54f"/>
+  <!-- Bow -->
+  <path d="M255 300 Q220 262 218 288 Q222 304 255 300 Z" fill="#ffca28"/>
+  <path d="M255 300 Q290 262 292 288 Q288 304 255 300 Z" fill="#ffca28"/>
+  <circle cx="255" cy="300" r="9" fill="#ffb300"/>
+</svg>
