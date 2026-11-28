@@ -135,6 +135,9 @@
 
       /* Suggestions */
       .suggest { border-style: dashed; background: var(--brand-soft); border-color: var(--brand); }
+      .suggest-head { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; background: none; padding: 0; margin: 0; color: var(--brand); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; text-align: left; }
+      .suggest[aria-hidden] { display: none; }
+      .suggest:not(.collapsed) .suggest-head { margin-bottom: 8px; }
       .suggest h2 { margin: 0 0 8px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--brand); }
       .suggest-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
       .suggest-row + .suggest-row { border-top: 1px solid var(--border); }
@@ -341,6 +344,7 @@
       const DAY_MS = 86400000;
       const COLOURS = ['#be2f4a', '#0f766e', '#7c3aed', '#b45309', '#1d4ed8', '#047857'];
       const SUGGEST_DAYS = 30;
+      let suggestOpen = false;   // birthday suggestions start collapsed
       let nextId = 100;
 
       // Mock-up only: the real app uses whoever is signed in to the hub's Supabase auth.
@@ -449,13 +453,16 @@
         const box = el('suggest');
         box.classList.toggle('hidden', !soon.length);
         box.innerHTML = soon.length
-          ? `<h2>🎂 Birthdays in the next month</h2>` + soon.map(({ p, days }) => `
+          ? `<button class="suggest-head" data-suggest-toggle type="button" aria-expanded="${suggestOpen}">
+               <span>🎂 Birthdays in the next month (${soon.length})</span><span class="chev">${suggestOpen ? '▴' : '▾'}</span></button>`
+            + (suggestOpen ? soon.map(({ p, days }) => `
               <div class="suggest-row">
                 <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
                 <span class="who"><b>${esc(p.name)}</b><small>${birthdayLabel(p.birthday)} · ${whenText(days)}</small></span>
                 <button class="icon-btn small primary" data-suggest="${p.id}" type="button">＋ Add</button>
-              </div>`).join('')
+              </div>`).join('') : '')
           : '';
+        box.classList.toggle('collapsed', !suggestOpen);
 
         const shown = people.filter((p) => p.onScreen).sort(byName);
         el('people').innerHTML = tableHtml(shown);
@@ -509,6 +516,7 @@
       }
 
       el('suggest').addEventListener('click', (e) => {
+        if (e.target.closest('[data-suggest-toggle]')) { suggestOpen = !suggestOpen; render(); return; }
         const b = e.target.closest('[data-suggest]'); if (!b) return;
         const p = find(b.dataset.suggest); putOnScreen(p); render(); toast(`${p.name} added`);
       });
