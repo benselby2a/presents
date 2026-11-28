@@ -815,16 +815,21 @@
       // The status control always shows three statuses, so it never needs sideways scrolling. The window is centred on the
       // current status where it can be, otherwise it shows the next two (at the start) or the previous two (at the end).
       // Tapping any visible status moves the present there and the window re-centres.
-      const windowStart = (stage) => Math.max(0, Math.min(stage - 1, STAGES.length - 3));
+      // On a wide screen (desktop) all four statuses are always shown; on a phone it's the three-status window.
+      const wideQuery = window.matchMedia('(min-width: 720px)');
+      const slotCount = () => (wideQuery.matches ? STAGES.length : 3);
+      const windowStart = (stage) => Math.max(0, Math.min(stage - 1, STAGES.length - slotCount()));
+      const onWidthChange = () => render();
+      if (wideQuery.addEventListener) wideQuery.addEventListener('change', onWidthChange); else if (wideQuery.addListener) wideQuery.addListener(onWidthChange);
       function statusSlot(p, g, k, pos) {
-        const edge = `${pos === 0 ? 'st-first' : ''} ${pos === 2 ? 'st-last' : ''}`;
+        const edge = `${pos === 0 ? 'st-first' : ''} ${pos === slotCount() - 1 ? 'st-last' : ''}`;
         const st = STAGES[k];
         return `<td class="ctr st ${edge}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''} ${k > g.stage + 1 ? 'far' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`;
       }
 
       function tableHtml(shown) {
         const body = !shown.length
-          ? `<tbody class="grp"><tr><td colspan="5" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
+          ? `<tbody class="grp"><tr><td colspan="${slotCount() + 2}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
               !dbState.loaded ? (dbState.error ? '' : 'Loading…')
               : filters.research || filters.none ? 'Nothing matches these filters.'
               : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
@@ -833,7 +838,7 @@
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
           const personRow = (actions, canHide) => {
             const meta = [bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ');
-            return `<tr class="person-row"><td colspan="5"><div class="person-line sticky-in">
+            return `<tr class="person-row"><td colspan="${slotCount() + 2}"><div class="person-line sticky-in">
               <b class="pname">${esc(p.name)}</b>
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}" aria-label="Add a gift for ${esc(p.name)}" title="Add a gift">＋</button>` : '<span class="add-spacer"></span>'}
               ${meta ? `<span class="pmeta">${meta}</span>` : ''}
@@ -843,27 +848,27 @@
             </div></td></tr>`;
           };
           if (isLockedFor(p)) {
-            return `<tbody class="grp">${personRow(false, false)}<tr><td colspan="5" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedByEmail)}</b> · <button type="button" class="hide-link" data-hide-person="${p.id}" title="Hide ${esc(p.name)} from my list (nothing is deleted)">Hide from my list</button></div></td></tr></tbody>`;
+            return `<tbody class="grp">${personRow(false, false)}<tr><td colspan="${slotCount() + 2}" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedByEmail)}</b> · <button type="button" class="hide-link" data-hide-person="${p.id}" title="Hide ${esc(p.name)} from my list (nothing is deleted)">Hide from my list</button></div></td></tr></tbody>`;
           }
-          const addRow = `<tr class="add-row hidden"><td colspan="5"><div class="sticky-in">
+          const addRow = `<tr class="add-row hidden"><td colspan="${slotCount() + 2}"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
                 <input type="text" name="mpt-gift-item" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-1p-ignore data-lpignore="true" />
                 <button class="icon-btn primary" type="submit">Add</button>
               </form></div></td></tr>`;
           if (!p.gifts.length) {
-            return `<tbody class="grp">${personRow(true)}<tr><td colspan="5" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
+            return `<tbody class="grp">${personRow(true)}<tr><td colspan="${slotCount() + 2}" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
               <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button></div></td>
-              ${[0, 1, 2].map((pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
+              ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
               <td class="ctr st-end"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
-        }).join('<tbody class="gap" aria-hidden="true"><tr><td colspan="5"></td></tr></tbody>');
+        }).join(`<tbody class="gap" aria-hidden="true"><tr><td colspan="${slotCount() + 2}"></td></tr></tbody>`);
         return `<div class="table-wrap"><table class="gift-table">
-          <colgroup><col class="c-item"><col class="c-dot"><col class="c-dot"><col class="c-dot"><col class="c-rm"></colgroup>
-          <thead><tr><th class="add-th" colspan="5"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
+          <colgroup><col class="c-item">${'<col class="c-dot">'.repeat(slotCount())}<col class="c-rm"></colgroup>
+          <thead><tr><th class="add-th" colspan="${slotCount() + 2}"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
           ${body}</table></div>`;
       }
 
