@@ -113,7 +113,11 @@
       .gift-table .muted { color: var(--muted); font-weight: 500; }
       .gift-table .locked-cell { color: var(--muted); font-size: 0.8rem; }
       .gift-table .locked-cell b { color: var(--text); word-break: break-all; }
-      .gift-table .online input { margin: 0 auto; }
+      /* Dots, Buy-online tick box and bin all share one 24px control size */
+      .gift-table .dot, .gift-table .online input, .gift-table .del { width: 24px; height: 24px; box-sizing: border-box; }
+      .gift-table .online input { margin: 0 auto; border-radius: 7px; }
+      .gift-table .online input:checked::after { font-size: 0.8rem; }
+      .gift-table .del { padding: 0; display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; }
       .gift-table tr.add-row td { padding: 8px 10px; background: var(--surface-raised); }
       .toolbar { display: flex; gap: 8px; margin-bottom: 14px; }
       .toolbar .icon-btn { flex: 1; }
