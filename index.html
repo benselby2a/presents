@@ -103,7 +103,7 @@
       .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
 .sticky-in { position: sticky; left: 10px; width: calc(var(--vis, 100%) - 20px); box-sizing: border-box; }
       .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
-      .gift-table td.ctr .step { width: 62px; min-height: 36px; padding: 4px 2px; font-size: 0.68rem; line-height: 1.15; }
+      .gift-table td.ctr .step { width: 50px; min-height: 32px; padding: 3px 1px; font-size: 0.62rem; line-height: 1.12; border-radius: 7px; }
       /* clear space between people so each "＋ Gift" belongs to the person ABOVE its gifts */
       .gift-table tbody.gap td { height: 18px; padding: 0; background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
       .gift-table tr.person-row td { border-top: 0 !important; border-left: 4px solid var(--brand); }
@@ -125,8 +125,8 @@
       .name-actions button.add:active { transform: scale(0.97); }
       .name-actions button.rm { color: var(--muted); font-weight: 500; }
       .name-actions button.rm:hover { color: var(--danger); text-decoration: underline; }
-      .gift-table { min-width: 520px; }
-      .c-item { width: 118px; } .c-dot { width: 68px; } .c-rm { width: 30px; }
+      .gift-table { min-width: 490px; }
+      .c-item { width: 177px; } .c-dot { width: 56px; } .c-rm { width: 30px; }
       th[data-help] { cursor: help; }
       .toast { max-width: 86vw; text-align: center; border-radius: 14px; }
       .gift-table td.item-cell { overflow-wrap: break-word; font-weight: 600; }
@@ -249,6 +249,7 @@
       .tag { font-size: 0.68rem; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 1px 6px; border-radius: 999px; margin-left: 6px; }
       .section-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin: 14px 0 4px; }
       .viewer-bar { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--muted); margin: -6px 0 12px; padding: 6px 10px; border: 1px dashed var(--border); border-radius: 10px; }
+      .mock-theme { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; min-height: 30px; padding: 2px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; flex-shrink: 0; }
       .viewer-bar select { flex: 1; min-height: 30px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.8rem; }
       .lock-note { color: var(--brand); font-weight: 600; white-space: nowrap; }
       .locked { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-raised); border: 1px dashed var(--border); color: var(--muted); font-size: 0.88rem; }
@@ -274,11 +275,12 @@
         <h1>🐳🎁 Presents <span class="app-version">mock-up</span></h1>
       </header>
 
-      <div class="viewer-bar">Mock-up only · viewing as
+      <div class="viewer-bar"><span style="white-space:nowrap">Mock-up · view as</span>
         <select id="viewer" aria-label="Viewing as">
           <option value="me">You (you@example.com)</option>
           <option value="partner">Partner (partner@example.com)</option>
         </select>
+        <button type="button" class="mock-theme" id="mock-theme" aria-label="Toggle dark mode (mock-up only)"></button>
       </div>
 
       <section class="card suggest hidden" id="suggest"></section>
@@ -741,6 +743,13 @@
         close('modal-form'); render(); toast(editing ? 'Saved' : `${name} added`);
         if (!addToScreen) { renderDb(); open('modal-db'); }
       });
+
+      // Mock-up only: a manual dark/light switch so both themes can be previewed. It isn't part of the real app.
+      const themeBtn = el('mock-theme');
+      const syncThemeBtn = () => { themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️ Light' : '🌙 Dark'; };
+      themeBtn.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+      new MutationObserver(syncThemeBtn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      syncThemeBtn();
 
       el('viewer').addEventListener('change', (e) => {
         viewer = e.target.value; render(); renderDb(); toast(`Viewing as ${viewerEmail()}`);
