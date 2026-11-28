@@ -111,7 +111,7 @@
 .sticky-in { position: sticky; left: 10px; width: calc(var(--vis, 100%) - 20px); box-sizing: border-box; }
       .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: color-mix(in srgb, var(--brand) 4.5%, var(--surface)); box-shadow: 1px 0 0 color-mix(in srgb, var(--brand) 14%, var(--border)); }
       .gift-table td.ctr .step { width: 58px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
-      /* clear space between people so each "＋ Gift" belongs to the person ABOVE its gifts */
+      /* clear space between people so each "＋" belongs to the person ABOVE its gifts */
       .gift-table tbody.gap td { height: 16px; padding: 0; background: var(--bg); border: 0; }
       .gift-table tr.person-row td { border-top: 0 !important; box-shadow: inset 4px 0 0 var(--brand); padding-left: 14px !important; }
       .gift-table tr.person-row + tr td { border-top: 1px solid var(--border); }
@@ -119,7 +119,7 @@
       .person-line .pname { flex: 0 1 auto; min-width: 0; font-size: 0.95rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .person-line .add-spacer { display: none; }
       .person-line .pmeta { margin-left: 8px; flex: 0 1 auto; min-width: 0; color: var(--muted); font-size: 0.7rem; font-weight: 500; line-height: 1.35; }
-      .add-inline { min-width: 62px; border: 0; background: var(--brand); color: #fff; border-radius: 8px; padding: 6px 10px; min-height: 30px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); flex-shrink: 0; }
+      .add-inline { width: 34px; height: 30px; min-width: 34px; border: 0; background: var(--brand); color: #fff; border-radius: 8px; padding: 0; display: inline-grid; place-items: center; font-size: 1.2rem; line-height: 1; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); flex-shrink: 0; }
       .add-inline:active { transform: scale(0.97); }
       .rm-x { position: absolute; right: 0; top: 50%; margin-top: -14px; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
       .rm-x:hover { background: var(--surface); color: var(--danger); }
@@ -844,7 +844,7 @@
             const meta = [bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ');
             return `<tr class="person-row"><td colspan="5"><div class="person-line sticky-in">
               <b class="pname">${esc(p.name)}</b>
-              ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}">＋ Gift</button>` : '<span class="add-spacer"></span>'}
+              ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}" aria-label="Add a gift for ${esc(p.name)}" title="Add a gift">＋</button>` : '<span class="add-spacer"></span>'}
               ${meta ? `<span class="pmeta">${meta}</span>` : ''}
               ${canHide ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list">✕</button>` : ''}
               ${actions && isOwner(p) ? `<button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
