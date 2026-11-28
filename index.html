@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#eef3fb" />
+    <meta name="theme-color" content="#f7f5f2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="MPT" />
@@ -17,7 +17,7 @@
       // toggle yet; the hub (or the device) decides.
       var inHub = window !== window.parent;
       var TRUSTED_HUB_ORIGINS = ['https://benselby2a.github.io'];
-      var THEME_COLOURS = { light: '#eef3fb', dark: '#111827' };
+      var THEME_COLOURS = { light: '#f7f5f2', dark: '#14181f' };
       function applyTheme(value) {
         var t = value === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', t);
@@ -53,38 +53,39 @@
     <script src="./vendor/supabase.js"></script>
     <style>
       :root {
-        --bg: #eef3fb;
+        --bg: #f7f5f2;
         --surface: #ffffff;
-        --text: #111827;
-        --muted: #6b7280;
-        --brand: #be2f4a;
-        --brand-soft: #fdeaee;
+        --text: #20242a;
+        --muted: #8b9098;
+        --brand: #b8394f;
+        --brand-soft: #f7e6e9;
         --danger: #b91c1c;
-        --border: #e5e7eb;
-        --surface-raised: #f9fafb;
+        --border: #ebe7e1;
+        --surface-raised: #f7f5f2;
         --overlay: rgb(0 0 0 / 0.45);
-        --s-research: #e0645f;   /* festive red, softened */
-        --s-ordered:  #e8650a;   /* orange */
-        --s-arrived:  #166534;   /* pine green */
-        --s-wrapped:  #1e3a8a;   /* navy */
+        /* Status colours: soft pastel fill + a darker matching text colour, nothing else in the app is colour-coded */
+        --p0: #f6dadd; --p0t: #a2495a;     /* Research */
+        --p1: #fbe4cf; --p1t: #a2602b;     /* Ordered */
+        --p2: #d9eadf; --p2t: #3f7258;     /* Arrived */
+        --p3: #dbe1f1; --p3t: #3b4a78;     /* Wrapped */
       }
       :root { color-scheme: light; }
       :root[data-theme="dark"] { color-scheme: dark; }
       [data-theme="dark"] {
-        --bg: #111827;
-        --surface: #1f2937;
-        --text: #f3f4f6;
-        --muted: #9ca3af;
-        --brand: #f0627c;
-        --brand-soft: #3a1f29;
+        --bg: #14181f;
+        --surface: #1b2029;
+        --text: #eceff4;
+        --muted: #8e96a3;
+        --brand: #ee7f93;
+        --brand-soft: #3a2229;
         --danger: #ef4444;
-        --border: #374151;
-        --surface-raised: #374151;
+        --border: #2a303b;
+        --surface-raised: #232a35;
         --overlay: rgb(0 0 0 / 0.6);
-        --s-research: #f29089;
-        --s-ordered:  #fb923c;
-        --s-arrived:  #86efac;
-        --s-wrapped:  #93c5fd;
+        --p0: #44292f; --p0t: #f2a8b4;
+        --p1: #44331f; --p1t: #f2bc8a;
+        --p2: #243a2f; --p2t: #9bd8b6;
+        --p3: #29324d; --p3t: #aebdf0;
       }
       * { box-sizing: border-box; }
       button, input, select { font: inherit; -webkit-appearance: none; appearance: none; }
@@ -99,32 +100,32 @@
       .topbar h1 { margin: 0; font-size: 1.5rem; }
       .table-wrap { background: var(--surface); border: 0; box-shadow: 0 0 0 1px var(--border); border-radius: 16px; overflow-x: auto; overflow-y: hidden; margin: 1px 1px 13px; }
       .gift-table { width: 100%; min-width: 300px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.84rem; }
-      .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--brand) 4.5%, var(--surface)); vertical-align: bottom; }
+      .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: var(--surface); vertical-align: bottom; }
       .gift-table th:first-child, .gift-table td.item-cell { padding-left: 10px; }
       .gift-table td { padding: 8px 6px; vertical-align: top; border-top: 1px solid var(--border); }
       .gift-table tbody.grp:first-of-type td { border-top: 0; }
             .gift-table td.name-cell { font-weight: 700; overflow-wrap: anywhere; }
       .name-cell small { display: block; font-weight: 500; color: var(--muted); font-size: 0.68rem; margin-top: 1px; }
       .name-actions { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-shrink: 0; }
-      .gift-table tr.person-row td { background: color-mix(in srgb, var(--brand) 12%, var(--surface)); border-top: 2px solid var(--border); padding: 8px 10px; }
+      .gift-table tr.person-row td { background: var(--surface); border-top: 2px solid var(--border); padding: 8px 10px; }
       .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
 .sticky-in { position: sticky; left: 10px; width: calc(var(--vis, 100%) - 20px); box-sizing: border-box; }
-      .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: color-mix(in srgb, var(--brand) 4.5%, var(--surface)); box-shadow: 1px 0 0 color-mix(in srgb, var(--brand) 14%, var(--border)); }
+      .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: var(--surface); }
       .gift-table td.ctr .step { width: 58px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
       /* clear space between people so each "＋" belongs to the person ABOVE its gifts */
       .gift-table tbody.gap td { height: 16px; padding: 0; background: var(--bg); border: 0; }
-      .gift-table tr.person-row td { border-top: 0 !important; box-shadow: inset 4px 0 0 var(--brand); padding-left: 14px !important; }
+      .gift-table tr.person-row td { border-top: 0 !important; padding-left: 14px !important; }
       .gift-table tr.person-row + tr td { border-top: 1px solid var(--border); }
       .person-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding-right: 34px; min-height: 30px; }
       .person-line .pname { flex: 0 1 auto; min-width: 0; font-size: 0.95rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .person-line .add-spacer { display: none; }
       .person-line .pmeta { margin-left: 8px; flex: 0 1 auto; min-width: 0; color: var(--muted); font-size: 0.7rem; font-weight: 500; line-height: 1.35; }
-      .add-inline { width: 34px; height: 30px; min-width: 34px; border: 0; background: var(--brand); color: #fff; border-radius: 8px; padding: 0; display: inline-grid; place-items: center; font-size: 1.2rem; line-height: 1; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); flex-shrink: 0; }
+      .add-inline { width: 34px; height: 30px; min-width: 34px; border: 0; background: var(--p0); color: var(--p0t); border-radius: 8px; padding: 0; display: inline-grid; place-items: center; font-size: 1.2rem; line-height: 1; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
       .add-inline:active { transform: scale(0.97); }
       .rm-x { position: absolute; right: 0; top: 50%; margin-top: -14px; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
       .rm-x:hover { background: var(--surface); color: var(--danger); }
       .gift-table td.empty-row { padding-left: 10px; }
-      .gift-table td.locked-cell { padding-left: 10px; background: color-mix(in srgb, var(--brand) 4.5%, var(--surface)); }
+      .gift-table td.locked-cell { padding-left: 10px; background: var(--surface); }
       .name-actions button { white-space: nowrap; border: 0; background: none; padding: 0; font-size: 0.72rem; font-weight: 600; cursor: pointer; color: var(--brand); }
       .name-actions { gap: 6px; }
       .name-actions button.add { background: var(--brand); color: #fff; border-radius: 8px; padding: 6px 10px; min-height: 30px; font-size: 0.78rem; font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
@@ -142,7 +143,6 @@
       .gift-table td.ctr { text-align: center; vertical-align: middle; padding-left: 2px; padding-right: 2px; }
       .gift-table td.item-cell { text-align: left; vertical-align: middle; }
       /* The status area of each row is tinted by the current status; the item name column stays plain. */
-      .gift-table td.st, .gift-table td.st-end { background: color-mix(in srgb, var(--rowc, transparent) 10%, var(--surface)); }
       .item-wrap { display: flex; align-items: center; gap: 4px; }
       .item-name { flex: 1; min-width: 0; }
       .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
@@ -153,7 +153,7 @@
       .gift-table .locked-cell { color: var(--muted); font-size: 0.8rem; }
       .gift-table .locked-cell b { color: var(--text); word-break: break-all; }
       .gift-table .del { width: 26px; height: 26px; box-sizing: border-box; padding: 0; display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; }
-      .gift-table tr.add-row td { padding: 8px 10px; background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
+      .gift-table tr.add-row td { padding: 8px 10px; background: var(--surface); }
       /* Sign-in gate. In the hub the hub itself handles sign-in, so the gate never shows there. */
       .auth-gate { display: flex; align-items: center; justify-content: center; min-height: 100dvh; padding: 16px; }
       .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; max-width: 360px; width: 100%; text-align: center; }
@@ -180,15 +180,15 @@
       @media (max-width: 400px) { .chip { padding: 6px 9px; gap: 4px; font-size: 0.76rem; } .chip .n { padding: 0 5px; } .filters { gap: 5px; } }
       @media (max-width: 340px) { .filters .label { display: none; } .chip { padding: 6px 7px; } }
       .chip .n { font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--surface-raised); border-radius: 999px; padding: 0 6px; }
-      .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
-      .chip[aria-pressed="true"] .n { background: rgb(255 255 255 / 0.25); color: #fff; }
+      .chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+      .chip[aria-pressed="true"] .n { background: transparent; color: inherit; opacity: 0.7; }
       .filters .clear { border: 0; background: none; color: var(--brand); font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0 2px; }
       .app-foot { margin-top: 4px; }
       .app-foot .icon-btn { width: 100%; }
       .toolbar { display: flex; gap: 8px; margin-bottom: 14px; }
       .toolbar .icon-btn { flex: 1; }
       .gift-table th.add-th { padding: 6px 6px 6px 10px; vertical-align: middle; }
-      .add-recipient { border: 0; border-radius: 8px; background: var(--brand); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 8px 6px; max-width: 100%; min-height: 34px; cursor: pointer; white-space: normal; line-height: 1.2; text-align: center; text-transform: none; letter-spacing: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+      .add-recipient { border: 0; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 0.72rem; font-weight: 700; padding: 8px 6px; max-width: 100%; min-height: 34px; cursor: pointer; white-space: normal; line-height: 1.2; text-align: center; text-transform: none; letter-spacing: 0; }
       .add-recipient:active { transform: scale(0.97); }
       .icon-btn.outline { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
 
@@ -242,26 +242,16 @@
       .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
       .hide-link { border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; white-space: nowrap; }
       .clear-link { display: block; margin-top: 2px; border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; white-space: nowrap; }
-      /* Colour-coded status buttons: tinted when not chosen, solid when chosen */
-      .step { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: var(--c); border-radius: 8px; font-weight: 700; cursor: pointer; transition: transform 90ms ease; }
+      /* Status chips: soft pastel fill with matching darker text. The current one has a thin outline; anything not
+         next to it is dimmed. (Tapping any visible one jumps there; the current one can be dragged.) */
+      .step { --pb: var(--p0); --pt: var(--p0t); border: 0; background: var(--pb); color: var(--pt); border-radius: 8px; font-weight: 700; cursor: pointer; transition: transform 90ms ease; }
       .step:active { transform: scale(0.95); }
-      .step.s0 { --c: var(--s-research); } .step.s1 { --c: var(--s-ordered); } .step.s2 { --c: var(--s-arrived); }
-      .step.s3 { --c: var(--s-wrapped); }
-      .step.past, .step.far { color: color-mix(in srgb, var(--c) 38%, var(--surface)); border-color: color-mix(in srgb, var(--c) 16%, var(--surface)); background: color-mix(in srgb, var(--c) 5%, var(--surface)); font-weight: 600; }
-      /* Slider track running through the four buttons; the chosen button is the draggable thumb */
-      .gift-table td.st { position: relative; }
-      /* The bar between statuses is one flat colour taken from the row (the current status), button to button. */
-      .gift-table td.st::before, .gift-table td.st::after { content: ''; position: absolute; top: 50%; height: 5px; margin-top: -2.5px; width: 50%; border-radius: 2px; background: color-mix(in srgb, var(--rowc, var(--border)) 24%, var(--surface)); }
-      .gift-table td.st::before { left: 0; }
-      .gift-table td.st::after  { right: 0; }
-      .gift-table td.st-first::before, .gift-table td.st-last::after, .gift-table td.st.empty::before, .gift-table td.st.empty::after, .gift-table td.st.no-left::before, .gift-table td.st.no-right::after { display: none; }
-      .gift-table td.st .step { position: relative; z-index: 1; }
-      .step.on { touch-action: none; cursor: grab; }
-      .step.dragging { cursor: grabbing; transform: scale(1.08); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c), 0 4px 10px rgb(0 0 0 / 0.4); }
+      .step.s0 { --pb: var(--p0); --pt: var(--p0t); } .step.s1 { --pb: var(--p1); --pt: var(--p1t); }
+      .step.s2 { --pb: var(--p2); --pt: var(--p2t); } .step.s3 { --pb: var(--p3); --pt: var(--p3t); }
+      .step.past, .step.far { opacity: 0.4; }
+      .step.on { touch-action: none; cursor: grab; box-shadow: inset 0 0 0 2px var(--pt); opacity: 1; }
+      .step.dragging { cursor: grabbing; transform: scale(1.06); box-shadow: inset 0 0 0 2px var(--pt), 0 4px 10px rgb(0 0 0 / 0.25); }
       .gift-table tr.dragging-row { user-select: none; -webkit-user-select: none; }
-      /* The chosen status is a raised "thumb": solid fill, darker border and an outer ring (all inside the same 50x32 box) */
-      .step.on { background: var(--c); border: 2px solid color-mix(in srgb, var(--c) 70%, #000); color: #fff; opacity: 1; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c), 0 2px 6px rgb(0 0 0 / 0.3); }
-      [data-theme="dark"] .step.on { color: #111827; border-color: color-mix(in srgb, var(--c) 70%, #fff); }
       .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
       .gift-add { display: flex; gap: 8px; margin-top: 8px; }
 
@@ -452,7 +442,6 @@
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
       const filters = { research: false, none: false };
-      const STAGE_VARS = ['--s-research', '--s-ordered', '--s-arrived', '--s-wrapped'];
       const STAGE_HELP = [
         'Still deciding what to get. Ideas and price checking.',
         'Bought or ordered, waiting for it to arrive.',
@@ -865,7 +854,7 @@
             return `<tbody class="grp">${personRow(true)}<tr><td colspan="5" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
-            <tr class="${g.stage >= 3 ? 'done' : ''}" style="--rowc: var(${STAGE_VARS[g.stage]})">
+            <tr class="${g.stage >= 3 ? 'done' : ''}">
               <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button></div></td>
               ${[0, 1, 2].map((pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
               <td class="ctr st-end"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
@@ -897,7 +886,6 @@
           const st = Number(b.dataset.stage.split(':')[2]);
           b.classList.toggle('on', st === idx); b.classList.toggle('past', st < idx); b.classList.toggle('far', st > idx + 1); b.setAttribute('aria-pressed', String(st === idx));
         });
-        row.style.setProperty('--rowc', `var(${STAGE_VARS[idx]})`);
       }
       el('people').addEventListener('click', (e) => {            // a drag ends with a click on the thumb: ignore it
         if (performance.now() - lastDragEnd < 350) { e.stopPropagation(); e.preventDefault(); }
