@@ -184,6 +184,7 @@
       .step.on.s1 { background: var(--s-ordered-bg);  color: var(--s-ordered);  border-color: var(--s-ordered); }
       .step.on.s2 { background: var(--s-arrived-bg);  color: var(--s-arrived);  border-color: var(--s-arrived); }
       .step.on.s4 { background: var(--s-given-bg);    color: var(--s-given);    border-color: var(--s-given); }
+      .clear-link { display: block; margin-top: 2px; border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; white-space: nowrap; }
       .given-note { display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
       .step.on.s3 { background: var(--s-wrapped-bg);  color: var(--s-wrapped);  border-color: var(--s-wrapped); }
       .step.past { color: var(--text); }
@@ -494,7 +495,7 @@
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
               ${i === 0 ? nameCell(p.gifts.length) : ''}
-              <td class="item-cell">${esc(g.name)}${g.stage === GIVEN ? `<small class="given-note">${givenNote(g)}</small>` : ''}</td>
+              <td class="item-cell">${esc(g.name)}${g.stage === GIVEN ? `<small class="given-note">${givenNote(g)} <button type="button" class="clear-link" data-del-gift="${p.id}:${g.id}">Clear now</button></small>` : ''}</td>
               ${STAGES.map((st, k) => `<td class="ctr"><button type="button" class="dot s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${k <= g.stage ? '✓' : ''}</button></td>`).join('')}
               <td class="ctr"><label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} aria-label="Buy ${esc(g.name)} online" /></label></td>
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
