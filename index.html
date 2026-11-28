@@ -516,7 +516,7 @@
       el('fab').addEventListener('click', () => { renderAddList(); open('modal-add'); });
       el('add-list').addEventListener('click', (e) => {
         const b = e.target.closest('[data-pick]'); if (!b) return;
-        const p = find(b.dataset.pick); p.onScreen = true; render(); renderAddList(); toast(`${p.name} added`);
+        const p = find(b.dataset.pick); p.onScreen = true; render(); close('modal-add'); toast(`${p.name} added`);
       });
       el('btn-add-xmas').addEventListener('click', addAllXmas);
       el('btn-new-from-add').addEventListener('click', () => { close('modal-add'); openForm(null, true); });
