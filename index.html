@@ -69,12 +69,8 @@
       .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
       .topbar h1 { margin: 0; font-size: 1.5rem; }
       .app-version { font-size: 0.62em; font-weight: 600; color: var(--muted); }
+      .topbar-actions { display: flex; gap: 6px; align-items: center; }
       .mock-pill { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
-
-      .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-      .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px; text-align: center; }
-      .stat b { display: block; font-size: 1.2rem; }
-      .stat span { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 
       .icon-btn {
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
@@ -82,43 +78,47 @@
         transition: transform 90ms ease, filter 120ms ease;
       }
       .icon-btn:active { transform: translateY(1px) scale(0.98); }
+      .icon-btn.small { min-height: 36px; padding: 6px 10px; font-size: 0.85rem; }
       .primary { background: var(--brand); color: #fff; border: none; }
       .primary:disabled { opacity: 0.45; cursor: not-allowed; }
+      .danger { background: var(--danger); color: #fff; border: none; }
 
-      .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
-      .person { padding: 0; overflow: hidden; }
-      .person-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; width: 100%; background: none; border: 0; color: inherit; text-align: left; }
-      .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; flex-shrink: 0; }
-      .person-main { flex: 1; min-width: 0; }
-      .person-name { font-weight: 700; font-size: 1.02rem; }
-      .person-meta { font-size: 0.78rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
-      .xmas-tag { color: var(--brand); font-weight: 600; }
-      .chev { color: var(--muted); transition: transform 150ms; }
-      .person.open .chev { transform: rotate(90deg); }
-      .mini-progress { display: flex; gap: 3px; margin-top: 6px; }
-      .mini-progress i { height: 5px; flex: 1; border-radius: 3px; background: var(--border); max-width: 28px; }
-      .mini-progress i.s0 { background: var(--s-research); } .mini-progress i.s1 { background: var(--s-ordered); }
-      .mini-progress i.s2 { background: var(--s-arrived); }  .mini-progress i.s3 { background: var(--s-wrapped); }
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
 
-      .person-body { display: none; border-top: 1px solid var(--border); padding: 10px 14px 14px; background: var(--surface-raised); }
-      .person.open .person-body { display: block; }
-      .gift { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+      /* Suggestions */
+      .suggest { border-style: dashed; background: var(--brand-soft); border-color: var(--brand); }
+      .suggest h2 { margin: 0 0 8px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--brand); }
+      .suggest-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+      .suggest-row + .suggest-row { border-top: 1px solid var(--border); }
+      .suggest-row .who { flex: 1; min-width: 0; }
+      .suggest-row b { display: block; }
+      .suggest-row small { color: var(--muted); }
+
+      /* Person cards: gifts are always on show */
+      .person { position: relative; padding-top: 12px; }
+      .person-head { display: flex; align-items: center; gap: 10px; padding-right: 34px; }
+      .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; flex-shrink: 0; }
+      .person-main { min-width: 0; flex: 1; }
+      .person-name { font-weight: 700; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .person-meta { font-size: 0.76rem; color: var(--muted); }
+      .remove-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
+      .remove-x:hover { background: var(--surface-raised); color: var(--danger); }
+      .gifts { margin-top: 10px; }
+      .gift { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
       .gift-row { display: flex; align-items: center; gap: 8px; }
       .gift-name { flex: 1; font-weight: 600; }
       .gift.done .gift-name { color: var(--muted); }
-      .del { border: 0; background: none; color: var(--muted); font-size: 1.05rem; cursor: pointer; padding: 4px 6px; }
+      .del { border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 4px 6px; }
       .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
-      .step { border: 1px solid var(--border); background: var(--surface-raised); color: var(--muted); border-radius: 8px; padding: 7px 2px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+      .step { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 7px 2px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
       .step.on.s0 { background: var(--s-research-bg); color: var(--s-research); border-color: var(--s-research); }
       .step.on.s1 { background: var(--s-ordered-bg);  color: var(--s-ordered);  border-color: var(--s-ordered); }
       .step.on.s2 { background: var(--s-arrived-bg);  color: var(--s-arrived);  border-color: var(--s-arrived); }
       .step.on.s3 { background: var(--s-wrapped-bg);  color: var(--s-wrapped);  border-color: var(--s-wrapped); }
       .step.past { color: var(--text); }
-      .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 6px 0 10px; }
-      .gift-add { display: flex; gap: 8px; }
+      .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
+      .gift-add { display: flex; gap: 8px; margin-top: 8px; }
       .gift-add input { flex: 1; }
-      .person-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
-      .link-danger { background: none; border: 0; color: var(--danger); font-size: 0.78rem; cursor: pointer; }
 
       input[type="text"], input[type="date"] {
         width: 100%; padding: 10px; min-height: 44px; border: 1px solid var(--border); border-radius: 10px;
@@ -128,8 +128,11 @@
 
       .fab { position: fixed; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; font-size: 1.8rem; box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); cursor: pointer; z-index: 5; }
 
+      /* Sheets */
       .modal { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
-      .modal-content { background: var(--surface); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px; }
+      .modal-content { background: var(--surface); width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 16px; }
+      .modal.center { align-items: center; padding: 16px; }
+      .modal.center .modal-content { border-radius: 18px; }
       .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
       .modal-header h2 { margin: 0; font-size: 1.1rem; }
       .field { display: block; margin-bottom: 12px; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
@@ -142,6 +145,16 @@
       .check-text { font-weight: 600; font-size: 0.95rem; color: var(--text); }
       .check-text small { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem; }
       .modal-actions { display: flex; gap: 8px; } .modal-actions .icon-btn { flex: 1; }
+      .xmas-btn { width: 100%; margin-bottom: 12px; background: var(--brand-soft); color: var(--brand); border: 1px solid var(--brand); }
+      .xmas-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .pick-list { list-style: none; margin: 0 0 12px; padding: 0; }
+      .pick-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
+      .pick-list li:first-child { border-top: 0; }
+      .pick-list .who { flex: 1; min-width: 0; }
+      .pick-list b { display: block; }
+      .pick-list small { color: var(--muted); }
+      .tag { font-size: 0.68rem; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 1px 6px; border-radius: 999px; margin-left: 6px; }
+      .section-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin: 14px 0 4px; }
       .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; z-index: 30; }
     </style>
   </head>
@@ -149,20 +162,48 @@
     <div class="app-shell">
       <header class="topbar">
         <h1>🐳🎁 Presents <span class="app-version">mock-up</span></h1>
-        <span class="mock-pill">Sample data</span>
+        <div class="topbar-actions">
+          <button class="icon-btn small" id="btn-people" type="button">👥 People</button>
+        </div>
       </header>
 
-      <section class="summary" id="summary" aria-label="Gift progress"></section>
+      <section class="card suggest hidden" id="suggest"></section>
       <main id="people"></main>
     </div>
 
-    <button class="fab" id="fab" type="button" aria-label="Add person">＋</button>
+    <button class="fab" id="fab" type="button" aria-label="Add someone to the screen">＋</button>
 
-    <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <!-- Add someone to the screen (picks from the person database) -->
+    <div class="modal hidden" id="modal-add" role="dialog" aria-modal="true" aria-labelledby="add-title">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="add-title">Add to screen</h2>
+          <button class="icon-btn small" type="button" data-close aria-label="Close">✕</button>
+        </div>
+        <button class="icon-btn xmas-btn" type="button" id="btn-add-xmas"></button>
+        <ul class="pick-list" id="add-list"></ul>
+        <button class="icon-btn" type="button" id="btn-new-from-add" style="width:100%">＋ New person…</button>
+      </div>
+    </div>
+
+    <!-- Person database -->
+    <div class="modal hidden" id="modal-db" role="dialog" aria-modal="true" aria-labelledby="db-title">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="db-title">People database</h2>
+          <button class="icon-btn small" type="button" data-close aria-label="Close">✕</button>
+        </div>
+        <ul class="pick-list" id="db-list"></ul>
+        <button class="icon-btn primary" type="button" id="btn-new-person" style="width:100%">＋ New person</button>
+      </div>
+    </div>
+
+    <!-- Add / edit a person in the database -->
+    <div class="modal hidden" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="form-title">
       <form class="modal-content" id="person-form" autocomplete="off">
         <div class="modal-header">
-          <h2 id="modal-title">Add person</h2>
-          <button class="icon-btn" type="button" id="modal-close" aria-label="Close">✕</button>
+          <h2 id="form-title">New person</h2>
+          <button class="icon-btn small" type="button" data-close aria-label="Close">✕</button>
         </div>
         <label class="field">Name
           <input type="text" id="f-name" placeholder="e.g. Grandma" required />
@@ -173,69 +214,96 @@
         <label class="check">
           <input type="checkbox" id="f-xmas" checked />
           <span class="box">✓</span>
-          <span class="check-text">Buy a Christmas present each year<small>Shows them in your Christmas list</small></span>
+          <span class="check-text">Buy a Christmas present each year<small>Included in “Add all Christmas people”</small></span>
         </label>
         <div class="modal-actions">
-          <button class="icon-btn" type="button" id="modal-cancel">Cancel</button>
-          <button class="icon-btn primary" type="submit">Add to list</button>
+          <button class="icon-btn" type="button" data-close>Cancel</button>
+          <button class="icon-btn primary" type="submit" id="form-submit">Save</button>
         </div>
       </form>
+    </div>
+
+    <!-- Are you sure? -->
+    <div class="modal center hidden" id="modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-content">
+        <div class="modal-header"><h2 id="confirm-title">Are you sure?</h2></div>
+        <p id="confirm-text" style="margin:0 0 16px;color:var(--muted);font-size:0.92rem"></p>
+        <div class="modal-actions">
+          <button class="icon-btn" type="button" id="confirm-no">Cancel</button>
+          <button class="icon-btn danger" type="button" id="confirm-yes">Remove</button>
+        </div>
+      </div>
     </div>
 
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped Up'];
       const COLOURS = ['#be2f4a', '#0f766e', '#7c3aed', '#b45309', '#1d4ed8', '#047857'];
+      const SUGGEST_DAYS = 30;
       let nextId = 100;
 
-      // Sample data only — the real app will read/write the shared hub Supabase project.
+      // Sample data only. The real app will read/write the shared hub Supabase project.
+      // `onScreen` = this person currently has an upcoming gift and is shown on the main screen.
+      // Birthdays are set relative to today so the suggestion box always has something to show.
+      const isoIn = (days, year) => {
+        const d = new Date(); d.setDate(d.getDate() + days);
+        return `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
       const people = [
-        { id: 1, name: 'Mum', birthday: '1962-03-14', xmas: true, open: true, gifts: [
-          { id: 11, name: 'Cashmere scarf', stage: 1 },
-          { id: 12, name: 'Garden kneeler', stage: 0 },
-        ]},
-        { id: 2, name: 'Dad', birthday: '1960-09-02', xmas: true, open: false, gifts: [
-          { id: 21, name: 'Walking boots', stage: 2 },
-        ]},
-        { id: 3, name: 'Emily', birthday: '2016-12-20', xmas: true, open: false, gifts: [
-          { id: 31, name: 'Lego Friends set', stage: 3 },
-          { id: 32, name: 'Art easel', stage: 2 },
-          { id: 33, name: 'Book token', stage: 0 },
-        ]},
-        { id: 4, name: 'Uncle Pete', birthday: '', xmas: false, open: false, gifts: [] },
+        { id: 1, name: 'Mum',        birthday: '1962-03-14', xmas: true,  onScreen: true,  gifts: [
+          { id: 11, name: 'Cashmere scarf', stage: 1 }, { id: 12, name: 'Garden kneeler', stage: 0 } ] },
+        { id: 2, name: 'Dad',        birthday: '1960-09-02', xmas: true,  onScreen: true,  gifts: [
+          { id: 21, name: 'Walking boots', stage: 2 } ] },
+        { id: 3, name: 'Emily',      birthday: '2016-12-20', xmas: true,  onScreen: true,  gifts: [
+          { id: 31, name: 'Lego Friends set', stage: 3 }, { id: 32, name: 'Art easel', stage: 2 }, { id: 33, name: 'Book token', stage: 0 } ] },
+        { id: 4, name: 'Gran',       birthday: isoIn(9, 1948),  xmas: true,  onScreen: false, gifts: [] },
+        { id: 5, name: 'Uncle Pete', birthday: isoIn(22, 1971), xmas: false, onScreen: false, gifts: [] },
+        { id: 6, name: 'Sophie',     birthday: '1990-05-30', xmas: true,  onScreen: false, gifts: [] },
+        { id: 7, name: 'Neighbour Jo', birthday: '',         xmas: false, onScreen: false, gifts: [] },
       ];
 
       const el = (id) => document.getElementById(id);
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const byName = (a, b) => a.name.localeCompare(b.name);
+      const find = (id) => people.find((p) => p.id === Number(id));
 
-      function birthdayText(iso) {
+      function daysToBirthday(iso) {
         if (!iso) return null;
-        const [y, m, d] = iso.split('-').map(Number);
+        const [, m, d] = iso.split('-').map(Number);
         const today = new Date(); today.setHours(0, 0, 0, 0);
         let next = new Date(today.getFullYear(), m - 1, d);
         if (next < today) next = new Date(today.getFullYear() + 1, m - 1, d);
-        const days = Math.round((next - today) / 86400000);
-        const label = new Date(2000, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-        const when = days === 0 ? 'today 🎂' : days === 1 ? 'tomorrow' : `in ${days} days`;
-        return `🎂 ${label} · ${when}`;
+        return Math.round((next - today) / 86400000);
       }
+      function birthdayLabel(iso) {
+        if (!iso) return '';
+        const [, m, d] = iso.split('-').map(Number);
+        return new Date(2000, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      }
+      function whenText(days) { return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`; }
+      const colourFor = (p) => COLOURS[p.id % COLOURS.length];
 
+      /* ── Main screen ───────────────────────────── */
       function render() {
-        // Summary: how many gifts sit at each stage
-        const counts = [0, 0, 0, 0];
-        people.forEach((p) => p.gifts.forEach((g) => counts[g.stage]++));
-        el('summary').innerHTML = STAGES.map((s, i) =>
-          `<div class="stat"><b style="color:var(--s-${['research','ordered','arrived','wrapped'][i]})">${counts[i]}</b><span>${s}</span></div>`).join('');
+        // Suggestion box: birthdays in the next month for people not already on screen
+        const soon = people
+          .filter((p) => !p.onScreen && p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS)
+          .map((p) => ({ p, days: daysToBirthday(p.birthday) }))
+          .sort((a, b) => a.days - b.days);
+        const box = el('suggest');
+        box.classList.toggle('hidden', !soon.length);
+        box.innerHTML = soon.length
+          ? `<h2>🎂 Birthdays in the next month</h2>` + soon.map(({ p, days }) => `
+              <div class="suggest-row">
+                <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
+                <span class="who"><b>${esc(p.name)}</b><small>${birthdayLabel(p.birthday)} · ${whenText(days)}</small></span>
+                <button class="icon-btn small primary" data-suggest="${p.id}" type="button">＋ Add</button>
+              </div>`).join('')
+          : '';
 
-        const sorted = [...people].sort((a, b) => a.name.localeCompare(b.name));
-        el('people').innerHTML = sorted.map((p) => {
-          const bday = birthdayText(p.birthday);
-          const colour = COLOURS[p.id % COLOURS.length];
-          const meta = [
-            bday ? `<span>${bday}</span>` : '',
-            p.xmas ? `<span class="xmas-tag">🎄 Christmas each year</span>` : '',
-            `<span>${p.gifts.length} gift${p.gifts.length === 1 ? '' : 's'}</span>`,
-          ].join('');
-          const bars = p.gifts.length ? `<div class="mini-progress">${p.gifts.map((g) => `<i class="s${g.stage}"></i>`).join('')}</div>` : '';
+        const shown = people.filter((p) => p.onScreen).sort(byName);
+        el('people').innerHTML = shown.map((p) => {
+          const days = daysToBirthday(p.birthday);
+          const meta = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} · ${whenText(days)}` : '';
           const gifts = p.gifts.length
             ? p.gifts.map((g) => `
               <div class="gift ${g.stage === 3 ? 'done' : ''}">
@@ -247,80 +315,164 @@
                   ${STAGES.map((s, i) => `<button type="button" class="step s${i} ${g.stage === i ? 'on' : ''} ${i < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${i}" aria-pressed="${g.stage === i}">${i < g.stage ? '✓ ' : ''}${s}</button>`).join('')}
                 </div>
               </div>`).join('')
-            : `<p class="empty">No gifts yet — add the first idea below.</p>`;
+            : `<p class="empty">No gifts yet. Tap “＋ Gift” to add one.</p>`;
           return `
-            <section class="card person ${p.open ? 'open' : ''}">
-              <button class="person-head" data-toggle="${p.id}" aria-expanded="${p.open}">
-                <span class="avatar" style="background:${colour}">${esc(p.name[0].toUpperCase())}</span>
+            <section class="card person">
+              <button class="remove-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from screen">✕</button>
+              <div class="person-head">
+                <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
                 <span class="person-main">
                   <div class="person-name">${esc(p.name)}</div>
-                  <div class="person-meta">${meta}</div>
-                  ${bars}
+                  ${meta ? `<div class="person-meta">${meta}</div>` : ''}
                 </span>
-                <span class="chev">›</span>
-              </button>
-              <div class="person-body">
+                <button class="icon-btn small primary" data-gift-open="${p.id}" type="button">＋ Gift</button>
+              </div>
+              <div class="gifts">
                 ${gifts}
-                <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
-                  <input type="text" placeholder="Add a gift…" required aria-label="New gift for ${esc(p.name)}" />
+                <form class="gift-add hidden" data-add-gift="${p.id}" autocomplete="off">
+                  <input type="text" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" />
                   <button class="icon-btn primary" type="submit">Add</button>
                 </form>
-                <div class="person-actions"><button class="link-danger" data-del-person="${p.id}">Remove ${esc(p.name)}</button></div>
               </div>
             </section>`;
-        }).join('') || '<p class="empty">No one yet — tap ＋ to add a person.</p>';
+        }).join('') || `<p class="empty">Nobody on the list yet. Tap ＋ to add someone with a gift coming up.</p>`;
       }
 
       function toast(msg) {
         const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-        document.body.appendChild(t); setTimeout(() => t.remove(), 1600);
+        document.body.appendChild(t); setTimeout(() => t.remove(), 1700);
       }
 
+      el('suggest').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-suggest]'); if (!b) return;
+        const p = find(b.dataset.suggest); p.onScreen = true; render(); toast(`${p.name} added`);
+      });
+
       el('people').addEventListener('click', (e) => {
-        const t = e.target.closest('[data-toggle],[data-stage],[data-del-gift],[data-del-person]');
+        const t = e.target.closest('[data-stage],[data-del-gift],[data-remove],[data-gift-open]');
         if (!t) return;
-        if (t.dataset.toggle) { const p = people.find((x) => x.id == t.dataset.toggle); p.open = !p.open; }
-        else if (t.dataset.stage) {
+        if (t.dataset.giftOpen) {
+          const f = document.querySelector(`[data-add-gift="${t.dataset.giftOpen}"]`);
+          f.classList.toggle('hidden');
+          if (!f.classList.contains('hidden')) f.querySelector('input').focus();
+          return;
+        }
+        if (t.dataset.stage) {
           const [pid, gid, st] = t.dataset.stage.split(':').map(Number);
-          people.find((x) => x.id === pid).gifts.find((g) => g.id === gid).stage = st;
+          find(pid).gifts.find((g) => g.id === gid).stage = st;
         } else if (t.dataset.delGift) {
           const [pid, gid] = t.dataset.delGift.split(':').map(Number);
-          const p = people.find((x) => x.id === pid); p.gifts = p.gifts.filter((g) => g.id !== gid);
-        } else if (t.dataset.delPerson) {
-          const i = people.findIndex((x) => x.id == t.dataset.delPerson);
-          if (confirm(`Remove ${people[i].name} and their gifts?`)) people.splice(i, 1);
+          const p = find(pid); p.gifts = p.gifts.filter((g) => g.id !== gid);
+        } else if (t.dataset.remove) {
+          const p = find(t.dataset.remove);
+          const n = p.gifts.length;
+          confirmBox(`Remove ${p.name}?`,
+            n ? `This takes ${p.name} off the screen and deletes ${n} gift${n === 1 ? '' : 's'} you've added for them. They stay in your People database.`
+              : `This takes ${p.name} off the screen. They stay in your People database.`,
+            'Remove', () => { p.onScreen = false; p.gifts = []; render(); toast(`${p.name} removed`); });
+          return;
         }
         render();
       });
 
       el('people').addEventListener('submit', (e) => {
-        const f = e.target.closest('[data-add-gift]');
-        if (!f) return;
+        const f = e.target.closest('[data-add-gift]'); if (!f) return;
         e.preventDefault();
-        const input = f.querySelector('input');
-        const name = input.value.trim();
-        if (!name) return;
-        const p = people.find((x) => x.id == f.dataset.addGift);
+        const name = f.querySelector('input').value.trim(); if (!name) return;
+        const p = find(f.dataset.addGift);
         p.gifts.push({ id: nextId++, name, stage: 0 });
         render();
-        const again = document.querySelector(`[data-add-gift="${p.id}"] input`); if (again) again.focus();
+        const again = document.querySelector(`[data-add-gift="${p.id}"]`);
+        again.classList.remove('hidden'); again.querySelector('input').focus();
       });
 
-      // Add-person modal
-      const modal = el('modal');
-      const openModal = () => { modal.classList.remove('hidden'); el('f-name').focus(); };
-      const closeModal = () => { modal.classList.add('hidden'); el('person-form').reset(); el('f-xmas').checked = true; };
-      el('fab').addEventListener('click', openModal);
-      el('modal-close').addEventListener('click', closeModal);
-      el('modal-cancel').addEventListener('click', closeModal);
-      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+      /* ── Sheets ───────────────────────────────── */
+      const open = (id) => el(id).classList.remove('hidden');
+      const close = (id) => el(id).classList.add('hidden');
+      document.querySelectorAll('.modal').forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.add('hidden'); });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden'));
+      });
+
+      let confirmAction = null;
+      function confirmBox(title, text, yesLabel, action) {
+        el('confirm-title').textContent = title; el('confirm-text').textContent = text;
+        el('confirm-yes').textContent = yesLabel; confirmAction = action; open('modal-confirm');
+      }
+      el('confirm-no').addEventListener('click', () => close('modal-confirm'));
+      el('confirm-yes').addEventListener('click', () => { close('modal-confirm'); if (confirmAction) confirmAction(); });
+
+      /* Add to screen: choose from the database */
+      function renderAddList() {
+        const avail = people.filter((p) => !p.onScreen).sort(byName);
+        const xmas = avail.filter((p) => p.xmas);
+        const btn = el('btn-add-xmas');
+        btn.textContent = xmas.length ? `🎄 Add all Christmas people (${xmas.length})` : '🎄 All Christmas people are already added';
+        btn.disabled = !xmas.length;
+        el('add-list').innerHTML = avail.length ? avail.map((p) => {
+          const days = daysToBirthday(p.birthday);
+          return `<li>
+            <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
+            <span class="who"><b>${esc(p.name)}${p.xmas ? '<span class="tag">🎄</span>' : ''}</b>
+              <small>${p.birthday ? `🎂 ${birthdayLabel(p.birthday)} · ${whenText(days)}` : 'No birthday saved'}</small></span>
+            <button class="icon-btn small primary" data-pick="${p.id}" type="button">Add</button></li>`;
+        }).join('') : '<li class="empty" style="display:block;width:100%">Everyone in your database is already on screen.</li>';
+      }
+      el('fab').addEventListener('click', () => { renderAddList(); open('modal-add'); });
+      el('add-list').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pick]'); if (!b) return;
+        const p = find(b.dataset.pick); p.onScreen = true; render(); renderAddList(); toast(`${p.name} added`);
+      });
+      el('btn-add-xmas').addEventListener('click', () => {
+        const todo = people.filter((p) => !p.onScreen && p.xmas);
+        todo.forEach((p) => { p.onScreen = true; });
+        render(); close('modal-add'); toast(`Added ${todo.length} for Christmas`);
+      });
+      el('btn-new-from-add').addEventListener('click', () => { close('modal-add'); openForm(null, true); });
+
+      /* People database */
+      function renderDb() {
+        el('db-list').innerHTML = [...people].sort(byName).map((p) => `
+          <li>
+            <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
+            <span class="who"><b>${esc(p.name)}${p.xmas ? '<span class="tag">🎄</span>' : ''}</b>
+              <small>${p.birthday ? `🎂 ${birthdayLabel(p.birthday)}` : 'No birthday saved'}${p.onScreen ? ' · on screen' : ''}</small></span>
+            <button class="icon-btn small" data-edit="${p.id}" type="button">Edit</button>
+            <button class="icon-btn small" data-dbdel="${p.id}" type="button" aria-label="Delete ${esc(p.name)} from database">🗑</button>
+          </li>`).join('');
+      }
+      el('btn-people').addEventListener('click', () => { renderDb(); open('modal-db'); });
+      el('btn-new-person').addEventListener('click', () => { close('modal-db'); openForm(null, false); });
+      el('db-list').addEventListener('click', (e) => {
+        const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-dbdel]');
+        if (ed) { close('modal-db'); openForm(find(ed.dataset.edit), false); }
+        if (del) {
+          const p = find(del.dataset.dbdel);
+          close('modal-db');
+          confirmBox(`Delete ${p.name}?`,
+            `This permanently deletes ${p.name} from your People database${p.gifts.length ? ` and removes their ${p.gifts.length} gift${p.gifts.length === 1 ? '' : 's'}` : ''}.`,
+            'Delete', () => { people.splice(people.indexOf(p), 1); render(); renderDb(); open('modal-db'); toast(`${p.name} deleted`); });
+        }
+      });
+
+      /* Add / edit person form */
+      let editing = null, addToScreen = false;
+      function openForm(p, thenAddToScreen) {
+        editing = p; addToScreen = thenAddToScreen;
+        el('form-title').textContent = p ? 'Edit person' : 'New person';
+        el('f-name').value = p ? p.name : ''; el('f-bday').value = p ? p.birthday : ''; el('f-xmas').checked = p ? p.xmas : true;
+        el('form-submit').textContent = p ? 'Save' : (thenAddToScreen ? 'Save & add to screen' : 'Save to database');
+        open('modal-form'); el('f-name').focus();
+      }
       el('person-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const name = el('f-name').value.trim();
-        if (!name) return;
-        people.push({ id: nextId++, name, birthday: el('f-bday').value, xmas: el('f-xmas').checked, open: true, gifts: [] });
-        closeModal(); render(); toast(`${name} added`);
+        const name = el('f-name').value.trim(); if (!name) return;
+        if (editing) { Object.assign(editing, { name, birthday: el('f-bday').value, xmas: el('f-xmas').checked }); }
+        else people.push({ id: nextId++, name, birthday: el('f-bday').value, xmas: el('f-xmas').checked, onScreen: addToScreen, gifts: [] });
+        close('modal-form'); render(); toast(editing ? 'Saved' : `${name} added`);
+        if (!addToScreen) { renderDb(); open('modal-db'); }
       });
 
       render();
