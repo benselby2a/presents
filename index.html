@@ -101,6 +101,10 @@
       .name-actions { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-shrink: 0; }
       .gift-table tr.person-row td { background: var(--surface-raised); border-top: 2px solid var(--border); padding: 8px 10px; }
       .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
+      /* clear space between people so each "＋ Gift" belongs to the person ABOVE its gifts */
+      .gift-table tbody.gap td { height: 18px; padding: 0; background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+      .gift-table tr.person-row td { border-top: 0 !important; border-left: 4px solid var(--brand); }
+      .gift-table tr.person-row + tr td { border-top: 1px solid var(--border); }
       .person-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .pname { min-width: 0; display: flex; flex-direction: column; }
       .pname b { font-size: 0.95rem; overflow-wrap: anywhere; }
@@ -551,7 +555,7 @@
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
-        }).join('');
+        }).join('<tbody class="gap" aria-hidden="true"><tr><td colspan="8"></td></tr></tbody>');
         return `<div class="table-wrap"><table class="gift-table">
           <colgroup><col>${STAGES.map(() => '<col class="c-dot">').join('')}<col class="c-online"><col class="c-rm"></colgroup>
           <thead><tr><th class="add-th"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></th>${STAGES.map((st, k) => `<th class="ctr vh s${k} c${k}" data-help="${k}" title="${st}: ${STAGE_HELP[k]}" tabindex="0" role="button" aria-label="${st}: ${STAGE_HELP[k]}"><span class="vlabel">${st}</span></th>`).join('')}<th class="ctr vh cb"><span class="vlabel">Buy online</span></th><th class="ctr vh" aria-label="Remove" title="Remove"><span class="vlabel">🗑</span></th></tr></thead>
