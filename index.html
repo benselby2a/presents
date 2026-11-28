@@ -166,13 +166,14 @@
       .lock-chip.on { color: var(--brand); font-weight: 600; }
       .locked { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-raised); border: 1px dashed var(--border); color: var(--muted); font-size: 0.88rem; }
       .locked b { color: var(--text); word-break: break-all; }
-      .pick-list li.db-row { flex-direction: column; align-items: stretch; gap: 8px; }
-      .db-top { display: flex; align-items: center; gap: 10px; }
-      .db-tags { display: flex; gap: 8px; align-items: center; }
-      .db-tags .bday-in { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
-      .db-tags input[type="date"] { min-height: 36px; padding: 4px 8px; font-size: 0.85rem; }
-      .xmas-toggle { border: 1px solid var(--border); background: var(--surface-raised); color: var(--muted); border-radius: 999px; padding: 6px 12px; min-height: 36px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-      .xmas-toggle.on { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); }
+      .pick-list li.db-row { gap: 6px; padding: 8px 0; }
+      .db-row .avatar { width: 32px; height: 32px; font-size: 0.85rem; }
+      .db-row .who { min-width: 0; }
+      .db-row .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+      .db-row input[type="date"] { width: 112px; min-height: 36px; padding: 4px 6px; font-size: 0.78rem; flex-shrink: 0; }
+      .db-row .icon-btn.small { width: 36px; padding: 0; flex-shrink: 0; }
+      .xmas-toggle { border: 1px solid var(--border); background: var(--surface-raised); color: var(--muted); border-radius: 10px; width: 36px; min-height: 36px; padding: 0; font-size: 1rem; cursor: pointer; flex-shrink: 0; filter: grayscale(1); opacity: 0.6; }
+      .xmas-toggle.on { background: var(--brand-soft); border-color: var(--brand); filter: none; opacity: 1; }
       .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
       .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; z-index: 30; }
     </style>
@@ -526,17 +527,12 @@
           const canDelete = !p.hidden || mine;
           return `
           <li class="db-row">
-            <div class="db-top">
-              <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
-              <span class="who"><b>${esc(p.name)}${p.hidden ? ' <span aria-label="presents hidden">🔒</span>' : ''}</b>
-                <small>${p.onScreen ? 'On screen' : 'Not on screen'} · added by ${mine ? 'you' : esc(p.addedBy)}</small></span>
-              <button class="icon-btn small" data-edit="${p.id}" type="button">Edit</button>
-              <button class="icon-btn small" data-dbdel="${p.id}" type="button" ${canDelete ? '' : 'disabled title="Only the person who added them can delete"'} aria-label="Delete ${esc(p.name)} from database">🗑</button>
-            </div>
-            <div class="db-tags">
-              <label class="bday-in">🎂 <input type="date" data-bday="${p.id}" value="${esc(p.birthday)}" aria-label="Birthday for ${esc(p.name)}" /></label>
-              <button class="xmas-toggle ${p.xmas ? 'on' : ''}" data-xmas="${p.id}" type="button" aria-pressed="${p.xmas}">🎄 Christmas</button>
-            </div>
+            <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
+            <span class="who" title="Added by ${mine ? 'you' : esc(p.addedBy)}"><b>${esc(p.name)}${p.hidden ? ' 🔒' : ''}</b></span>
+            <input type="date" data-bday="${p.id}" value="${esc(p.birthday)}" aria-label="Birthday for ${esc(p.name)}" />
+            <button class="xmas-toggle ${p.xmas ? 'on' : ''}" data-xmas="${p.id}" type="button" aria-pressed="${p.xmas}" aria-label="Christmas present each year for ${esc(p.name)}" title="Christmas present each year">🎄</button>
+            <button class="icon-btn small" data-edit="${p.id}" type="button" aria-label="Edit ${esc(p.name)}">✎</button>
+            <button class="icon-btn small" data-dbdel="${p.id}" type="button" ${canDelete ? '' : 'disabled title="Only the person who added them can delete"'} aria-label="Delete ${esc(p.name)} from database">🗑</button>
           </li>`;
         }).join('');
       }
