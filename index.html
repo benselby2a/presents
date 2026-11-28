@@ -90,8 +90,8 @@
       .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
       .topbar h1 { margin: 0; font-size: 1.5rem; }
       .app-version { font-size: 0.62em; font-weight: 600; color: var(--muted); }
-      .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; margin-bottom: 12px; }
-      .gift-table { width: 100%; min-width: 300px; border-collapse: collapse; table-layout: fixed; font-size: 0.84rem; }
+      .table-wrap { background: var(--surface); border: 0; box-shadow: 0 0 0 1px var(--border); border-radius: 16px; overflow-x: auto; overflow-y: hidden; margin: 1px 1px 13px; }
+      .gift-table { width: 100%; min-width: 300px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.84rem; }
       .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: var(--surface-raised); vertical-align: bottom; }
       .gift-table th:first-child, .gift-table td.item-cell { padding-left: 10px; }
       .gift-table td { padding: 8px 6px; vertical-align: top; border-top: 1px solid var(--border); }
@@ -105,8 +105,8 @@
       .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
       .gift-table td.ctr .step { width: 62px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
       /* clear space between people so each "＋ Gift" belongs to the person ABOVE its gifts */
-      .gift-table tbody.gap td { height: 18px; padding: 0; background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-      .gift-table tr.person-row td { border-top: 0 !important; border-left: 4px solid var(--brand); }
+      .gift-table tbody.gap td { height: 16px; padding: 0; background: var(--bg); border: 0; }
+      .gift-table tr.person-row td { border-top: 0 !important; box-shadow: inset 4px 0 0 var(--brand); padding-left: 14px !important; }
       .gift-table tr.person-row + tr td { border-top: 1px solid var(--border); }
       .person-line { display: flex; align-items: center; gap: 10px; }
       .person-line .pname { flex: 0 0 72px; width: 72px; min-width: 0; font-size: 0.95rem; line-height: 1.15; overflow-wrap: anywhere; }
@@ -388,7 +388,7 @@
     </div>
 
     <script>
-      const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped Up', 'Given'];
+      const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped', 'Given'];
       const STAGE_HELP = [
         'Still deciding what to get. Ideas and price checking.',
         'Bought or ordered, waiting for it to arrive.',
