@@ -246,7 +246,7 @@
         <label class="check">
           <input type="checkbox" id="f-xmas" checked />
           <span class="box">✓</span>
-          <span class="check-text">Buy a Christmas present each year<small>Included in “Add all Christmas people”</small></span>
+          <span class="check-text">Buy a Christmas present each year<small>Included in “Add Outstanding Christmas Gifts”</small></span>
         </label>
         <div class="modal-actions">
           <button class="icon-btn" type="button" data-close>Cancel</button>
@@ -348,7 +348,7 @@
         banner.innerHTML = (xDays !== null && xTodo.length)
           ? `<h2>🎄 Christmas is ${xDays === 0 ? 'today' : xDays === 1 ? 'tomorrow' : `in ${xDays} days`}</h2>
              <p>${xTodo.length} ${xTodo.length === 1 ? 'person is' : 'people are'} tagged for a Christmas present but ${xTodo.length === 1 ? "isn't" : "aren't"} on your screen yet: ${xTodo.slice(0, 4).map((p) => esc(p.name)).join(', ')}${xTodo.length > 4 ? '…' : ''}</p>
-             <button class="icon-btn" data-add-xmas type="button">🎄 Add all Christmas people (${xTodo.length})</button>`
+             <button class="icon-btn" data-add-xmas type="button">🎄 Add Outstanding Christmas Gifts (${xTodo.length})</button>`
           : '';
 
         // Suggestion box: birthdays in the next month for people not already on screen
@@ -500,7 +500,7 @@
         const avail = people.filter((p) => !p.onScreen).sort(byName);
         const xmas = avail.filter((p) => p.xmas);
         const btn = el('btn-add-xmas');
-        btn.textContent = xmas.length ? `🎄 Add all Christmas people (${xmas.length})` : '🎄 All Christmas people are already added';
+        btn.textContent = xmas.length ? `🎄 Add Outstanding Christmas Gifts (${xmas.length})` : '🎄 No outstanding Christmas gifts';
         btn.disabled = !xmas.length;
         el('add-list').innerHTML = avail.length ? avail.map((p) => {
           const days = daysToBirthday(p.birthday);
