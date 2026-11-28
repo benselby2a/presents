@@ -99,17 +99,17 @@
       .topbar h1 { margin: 0; font-size: 1.5rem; }
       .table-wrap { background: var(--surface); border: 0; box-shadow: 0 0 0 1px var(--border); border-radius: 16px; overflow-x: auto; overflow-y: hidden; margin: 1px 1px 13px; }
       .gift-table { width: 100%; min-width: 300px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.84rem; }
-      .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: var(--surface-raised); vertical-align: bottom; }
+      .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--brand) 4.5%, var(--surface)); vertical-align: bottom; }
       .gift-table th:first-child, .gift-table td.item-cell { padding-left: 10px; }
       .gift-table td { padding: 8px 6px; vertical-align: top; border-top: 1px solid var(--border); }
       .gift-table tbody.grp:first-of-type td { border-top: 0; }
             .gift-table td.name-cell { font-weight: 700; overflow-wrap: anywhere; }
       .name-cell small { display: block; font-weight: 500; color: var(--muted); font-size: 0.68rem; margin-top: 1px; }
       .name-actions { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-shrink: 0; }
-      .gift-table tr.person-row td { background: var(--surface-raised); border-top: 2px solid var(--border); padding: 8px 10px; }
+      .gift-table tr.person-row td { background: color-mix(in srgb, var(--brand) 12%, var(--surface)); border-top: 2px solid var(--border); padding: 8px 10px; }
       .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
 .sticky-in { position: sticky; left: 10px; width: calc(var(--vis, 100%) - 20px); box-sizing: border-box; }
-      .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
+      .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: color-mix(in srgb, var(--brand) 4.5%, var(--surface)); box-shadow: 1px 0 0 color-mix(in srgb, var(--brand) 14%, var(--border)); }
       .gift-table td.ctr .step { width: 60px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
       /* clear space between people so each "＋ Gift" belongs to the person ABOVE its gifts */
       .gift-table tbody.gap td { height: 16px; padding: 0; background: var(--bg); border: 0; }
@@ -124,7 +124,7 @@
       .rm-x { position: absolute; right: 0; top: 50%; margin-top: -14px; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
       .rm-x:hover { background: var(--surface); color: var(--danger); }
       .gift-table td.empty-row { padding-left: 10px; }
-      .gift-table td.locked-cell { padding-left: 10px; }
+      .gift-table td.locked-cell { padding-left: 10px; background: color-mix(in srgb, var(--brand) 4.5%, var(--surface)); }
       .name-actions button { white-space: nowrap; border: 0; background: none; padding: 0; font-size: 0.72rem; font-weight: 600; cursor: pointer; color: var(--brand); }
       .name-actions { gap: 6px; }
       .name-actions button.add { background: var(--brand); color: #fff; border-radius: 8px; padding: 6px 10px; min-height: 30px; font-size: 0.78rem; font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
@@ -154,7 +154,7 @@
       .gift-table .locked-cell { color: var(--muted); font-size: 0.8rem; }
       .gift-table .locked-cell b { color: var(--text); word-break: break-all; }
       .gift-table .del { width: 26px; height: 26px; box-sizing: border-box; padding: 0; display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; }
-      .gift-table tr.add-row td { padding: 8px 10px; background: var(--surface-raised); }
+      .gift-table tr.add-row td { padding: 8px 10px; background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
       /* Sign-in gate. In the hub the hub itself handles sign-in, so the gate never shows there. */
       .auth-gate { display: flex; align-items: center; justify-content: center; min-height: 100dvh; padding: 16px; }
       .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; max-width: 360px; width: 100%; text-align: center; }
