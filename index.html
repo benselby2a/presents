@@ -105,11 +105,18 @@
       .remove-x:hover { background: var(--surface-raised); color: var(--danger); }
       .gifts { margin-top: 10px; }
       .gift { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-      .gift-row { display: flex; align-items: center; gap: 8px; }
-      .gift-name { flex: 1; font-weight: 600; }
+      .gift-row { display: flex; align-items: flex-start; gap: 10px; }
+      .gift-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-self: stretch; justify-content: space-between; }
+      .gift-name { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+      .gift-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .online { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+      .online input { width: 18px; height: 18px; margin: 0; border: 2px solid var(--muted); border-radius: 5px; background: var(--surface); display: grid; place-content: center; cursor: pointer; }
+      .online input:checked { background: var(--brand); border-color: var(--brand); }
+      .online input:checked::after { content: '✓'; color: #fff; font-size: 0.7rem; line-height: 1; }
+      .gift-add .online { padding: 0 4px; white-space: nowrap; }
       .gift.done .gift-name { color: var(--muted); }
-      .del { border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 4px 6px; }
-      .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+      .del { border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 2px 4px; }
+      .stepper { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; width: 168px; flex-shrink: 0; }
       .step { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 7px 2px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
       .step.on.s0 { background: var(--s-research-bg); color: var(--s-research); border-color: var(--s-research); }
       .step.on.s1 { background: var(--s-ordered-bg);  color: var(--s-ordered);  border-color: var(--s-ordered); }
@@ -291,11 +298,11 @@
       };
       const people = [
         { id: 1, name: 'Mum',        birthday: '1962-03-14', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
-          { id: 11, name: 'Cashmere scarf', stage: 1 }, { id: 12, name: 'Garden kneeler', stage: 0 } ] },
+          { id: 11, name: 'Cashmere scarf', stage: 1, online: true }, { id: 12, name: 'Garden kneeler', stage: 0 } ] },
         { id: 2, name: 'Dad',        birthday: '1960-09-02', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: true, gifts: [
           { id: 21, name: 'Walking boots', stage: 2 } ] },
         { id: 3, name: 'Emily',      birthday: '2016-12-20', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
-          { id: 31, name: 'Lego Friends set', stage: 3 }, { id: 32, name: 'Art easel', stage: 2 }, { id: 33, name: 'Book token', stage: 0 } ] },
+          { id: 31, name: 'Lego Friends set', stage: 3 }, { id: 32, name: 'Art easel with adjustable legs and paint tray', stage: 2, online: true }, { id: 33, name: 'Book token', stage: 0 } ] },
         { id: 4, name: 'Gran',       birthday: isoIn(9, 1948),  xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
         { id: 5, name: 'Uncle Pete', birthday: isoIn(22, 1971), xmas: false, onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
         { id: 6, name: 'Sophie',     birthday: '1990-05-30', xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
@@ -393,11 +400,16 @@
             ? p.gifts.map((g) => `
               <div class="gift ${g.stage === 3 ? 'done' : ''}">
                 <div class="gift-row">
-                  <span>🎁</span><span class="gift-name">${esc(g.name)}</span>
-                  <button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Remove ${esc(g.name)}">✕</button>
-                </div>
-                <div class="stepper" role="group" aria-label="Stage for ${esc(g.name)}">
-                  ${STAGES.map((s, i) => `<button type="button" class="step s${i} ${g.stage === i ? 'on' : ''} ${i < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${i}" aria-pressed="${g.stage === i}">${i < g.stage ? '✓ ' : ''}${s}</button>`).join('')}
+                  <div class="gift-info">
+                    <span class="gift-name">🎁 ${esc(g.name)}</span>
+                    <span class="gift-foot">
+                      <label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} />Online</label>
+                      <button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Remove ${esc(g.name)}">✕</button>
+                    </span>
+                  </div>
+                  <div class="stepper" role="group" aria-label="Stage for ${esc(g.name)}">
+                    ${STAGES.map((s, i) => `<button type="button" class="step s${i} ${g.stage === i ? 'on' : ''} ${i < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${i}" aria-pressed="${g.stage === i}">${i < g.stage ? '✓ ' : ''}${s}</button>`).join('')}
+                  </div>
                 </div>
               </div>`).join('')
             : `<p class="empty">No gifts yet. Tap “＋ Gift” to add one.</p>`;
@@ -416,6 +428,7 @@
                 ${gifts}
                 <form class="gift-add hidden" data-add-gift="${p.id}" autocomplete="off">
                   <input type="text" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" />
+                  <label class="online"><input type="checkbox" data-new-online />Online</label>
                   <button class="icon-btn primary" type="submit">Add</button>
                 </form>
               </div>
@@ -446,7 +459,7 @@
         if (t.dataset.giftOpen) {
           const f = document.querySelector(`[data-add-gift="${t.dataset.giftOpen}"]`);
           f.classList.toggle('hidden');
-          if (!f.classList.contains('hidden')) f.querySelector('input').focus();
+          if (!f.classList.contains('hidden')) f.querySelector('input[type="text"]').focus();
           return;
         }
         if (t.dataset.stage) {
@@ -467,15 +480,21 @@
         render();
       });
 
+      el('people').addEventListener('change', (e) => {
+        const c = e.target.closest('[data-online]'); if (!c) return;
+        const [pid, gid] = c.dataset.online.split(':').map(Number);
+        find(pid).gifts.find((g) => g.id === gid).online = c.checked;
+      });
+
       el('people').addEventListener('submit', (e) => {
         const f = e.target.closest('[data-add-gift]'); if (!f) return;
         e.preventDefault();
-        const name = f.querySelector('input').value.trim(); if (!name) return;
+        const name = f.querySelector('input[type="text"]').value.trim(); if (!name) return;
         const p = find(f.dataset.addGift);
-        p.gifts.push({ id: nextId++, name, stage: 0 });
+        p.gifts.push({ id: nextId++, name, stage: 0, online: f.querySelector('[data-new-online]').checked });
         render();
         const again = document.querySelector(`[data-add-gift="${p.id}"]`);
-        again.classList.remove('hidden'); again.querySelector('input').focus();
+        again.classList.remove('hidden'); again.querySelector('input[type="text"]').focus();
       });
 
       /* ── Sheets ───────────────────────────────── */
