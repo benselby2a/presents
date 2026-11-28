@@ -93,25 +93,32 @@
       .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; margin-bottom: 12px; }
       .gift-table { width: 100%; min-width: 300px; border-collapse: collapse; table-layout: fixed; font-size: 0.84rem; }
       .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: var(--surface-raised); vertical-align: bottom; }
-      .gift-table th:first-child, .gift-table td.name-cell { padding-left: 10px; }
+      .gift-table th:first-child, .gift-table td.item-cell { padding-left: 10px; }
       .gift-table td { padding: 8px 6px; vertical-align: top; border-top: 1px solid var(--border); }
       .gift-table tbody.grp:first-of-type td { border-top: 0; }
-      .gift-table tbody.grp + tbody.grp > tr:first-child td { border-top: 2px solid var(--border); }
-      .gift-table td.name-cell { font-weight: 700; overflow-wrap: anywhere; }
+            .gift-table td.name-cell { font-weight: 700; overflow-wrap: anywhere; }
       .name-cell small { display: block; font-weight: 500; color: var(--muted); font-size: 0.68rem; margin-top: 1px; }
-      .name-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 4px; }
+      .name-actions { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-shrink: 0; }
+      .gift-table tr.person-row td { background: var(--surface-raised); border-top: 2px solid var(--border); padding: 8px 10px; }
+      .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
+      .person-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .pname { min-width: 0; display: flex; flex-direction: column; }
+      .pname b { font-size: 0.95rem; overflow-wrap: anywhere; }
+      .pname small { color: var(--muted); font-size: 0.7rem; font-weight: 500; }
+      .gift-table td.empty-row { padding-left: 10px; }
+      .gift-table td.locked-cell { padding-left: 10px; }
       .name-actions button { white-space: nowrap; border: 0; background: none; padding: 0; font-size: 0.72rem; font-weight: 600; cursor: pointer; color: var(--brand); }
       .name-actions { gap: 6px; }
       .name-actions button.add { background: var(--brand); color: #fff; border-radius: 8px; padding: 6px 10px; min-height: 30px; font-size: 0.78rem; font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
       .name-actions button.add:active { transform: scale(0.97); }
       .name-actions button.rm { color: var(--muted); font-weight: 500; }
       .name-actions button.rm:hover { color: var(--danger); text-decoration: underline; }
-      .gift-table { min-width: 350px; }
-      .c-name { width: 20%; } .c-dot { width: 27px; } .c-online { width: 30px; } .c-rm { width: 28px; }
+      .gift-table { min-width: 340px; }
+      .c-dot { width: 38px; } .c-online { width: 32px; } .c-rm { width: 26px; }
       th[data-help] { cursor: help; }
       .toast { max-width: 86vw; text-align: center; border-radius: 14px; }
-      .vh { height: 74px; padding: 6px 0 !important; }
-      .vlabel { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 0.62rem; }
+      .vh { height: auto; padding: 8px 0 6px !important; overflow: visible; }
+      .vlabel { display: block; font-size: 0.54rem; line-height: 1.15; font-weight: 700; letter-spacing: 0; text-transform: none; overflow-wrap: normal; word-break: normal; hyphens: none; }
       th.s0 { color: var(--s-research); } th.s1 { color: var(--s-ordered); } th.s2 { color: var(--s-arrived); } th.s3 { color: var(--s-wrapped); } th.s4 { color: var(--s-given); }
       .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); color: transparent; font-size: 0.7rem; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: inline-grid; place-items: center; }
       .dot.past { border-color: var(--muted); color: var(--muted); background: transparent; }
@@ -133,14 +140,34 @@
       .gift-table .muted { color: var(--muted); font-weight: 500; }
       .gift-table .locked-cell { color: var(--muted); font-size: 0.8rem; }
       .gift-table .locked-cell b { color: var(--text); word-break: break-all; }
+      /* Each status column gets its own colour band, so the circles clearly belong to the heading above */
+      .gift-table .c0 { --col: var(--s-research); } .gift-table .c1 { --col: var(--s-ordered); }
+      .gift-table .c2 { --col: var(--s-arrived); }  .gift-table .c3 { --col: var(--s-wrapped); }
+      .gift-table .c4 { --col: var(--s-given); }
+      .gift-table td.c0, .gift-table td.c1, .gift-table td.c2, .gift-table td.c3, .gift-table td.c4,
+      .gift-table th.c0, .gift-table th.c1, .gift-table th.c2, .gift-table th.c3, .gift-table th.c4 { background: color-mix(in srgb, var(--col) 9%, transparent); }
+      .gift-table th.c0, .gift-table th.c1, .gift-table th.c2, .gift-table th.c3, .gift-table th.c4 { border-bottom: 3px solid var(--col); }
+      .gift-table td.cb, .gift-table th.cb { background: color-mix(in srgb, var(--brand) 7%, transparent); }
+      .gift-table th.cb { border-bottom: 3px solid var(--brand); }
+      /* Empty circles are clearly tappable: coloured ring, white centre, press feedback */
+      .gift-table .dot { background: var(--surface); border-color: color-mix(in srgb, var(--col, var(--muted)) 65%, transparent); cursor: pointer; transition: transform 90ms ease, background-color 120ms ease; }
+      .gift-table .dot:hover { background: color-mix(in srgb, var(--col, var(--muted)) 22%, var(--surface)); }
+      .gift-table .dot:active { transform: scale(0.88); }
+      .gift-table .dot.past { background: var(--surface); border-color: var(--muted); }
+      .gift-table .online input { border-color: var(--brand); background: var(--surface); cursor: pointer; }
+      .gift-table .online input:checked { background: var(--brand); }
+      .gift-table .online { cursor: pointer; padding: 4px; margin: -4px; }
       /* Dots, Buy-online tick box and bin all share one 24px control size */
-      .gift-table .dot, .gift-table .online input, .gift-table .del { width: 24px; height: 24px; box-sizing: border-box; }
+      .gift-table .dot, .gift-table .online input, .gift-table .del { width: 22px; height: 22px; box-sizing: border-box; }
       .gift-table .online input { margin: 0 auto; border-radius: 7px; }
       .gift-table .online input:checked::after { font-size: 0.8rem; }
       .gift-table .del { padding: 0; display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; }
       .gift-table tr.add-row td { padding: 8px 10px; background: var(--surface-raised); }
       .toolbar { display: flex; gap: 8px; margin-bottom: 14px; }
       .toolbar .icon-btn { flex: 1; }
+      .gift-table th.add-th { padding: 6px 6px 6px 10px; vertical-align: middle; }
+      .add-recipient { border: 0; border-radius: 8px; background: var(--brand); color: #fff; font-size: 0.78rem; font-weight: 700; padding: 8px 10px; min-height: 34px; cursor: pointer; white-space: nowrap; text-transform: none; letter-spacing: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+      .add-recipient:active { transform: scale(0.97); }
       .icon-btn.outline { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
       .mock-pill { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
 
@@ -272,7 +299,6 @@
       </header>
 
       <div class="toolbar">
-        <button class="icon-btn primary" id="fab" type="button">＋ Add Recipient</button>
         <button class="icon-btn" id="btn-people" type="button">👥 People</button>
       </div>
 
@@ -494,37 +520,39 @@
       }
 
       function tableHtml(shown) {
-        if (!shown.length) return `<p class="empty">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</p>`;
-        const body = shown.map((p) => {
+        const body = !shown.length
+          ? `<tbody class="grp"><tr><td colspan="8" class="muted empty-row" style="padding:14px 10px">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</td></tr></tbody>`
+          : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)}` : '';
-          const nameCell = (rows) => `<td class="name-cell" ${rows > 1 ? `rowspan="${rows}"` : ''}>${esc(p.name)}${bday ? `<small>${bday}</small>` : ''}${isOwner(p) && p.hidden ? '<small>🔒 Only you</small>' : ''}
-              <span class="name-actions"><button type="button" class="add" data-gift-open="${p.id}">＋ Gift</button><button type="button" class="rm" data-remove="${p.id}">Remove</button></span></td>`;
+          const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
+          const personRow = (actions) => `<tr class="person-row"><td colspan="8"><div class="person-line">
+              <span class="pname"><b>${esc(p.name)}</b>${bday || lockNote ? `<small>${[bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ')}</small>` : ''}</span>
+              ${actions ? `<span class="name-actions"><button type="button" class="add" data-gift-open="${p.id}">＋ Gift</button><button type="button" class="rm" data-remove="${p.id}">Remove</button></span>` : ''}
+            </div></td></tr>`;
           if (isLockedFor(p)) {
-            return `<tbody class="grp"><tr><td class="name-cell">${esc(p.name)}${bday ? `<small>${bday}</small>` : ''}</td>
-              <td colspan="8" class="locked-cell">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></td></tr></tbody>`;
+            return `<tbody class="grp">${personRow(false)}<tr><td colspan="8" class="locked-cell">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></td></tr></tbody>`;
           }
-          const addRow = `<tr class="add-row hidden"><td colspan="9">
+          const addRow = `<tr class="add-row hidden"><td colspan="8">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
                 <input type="text" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" />
                 <label class="online"><input type="checkbox" data-new-online checked />Buy Online</label>
                 <button class="icon-btn primary" type="submit">Add</button>
               </form></td></tr>`;
           if (!p.gifts.length) {
-            return `<tbody class="grp"><tr>${nameCell(1)}<td colspan="8" class="muted">No gifts yet</td></tr>${addRow}</tbody>`;
+            return `<tbody class="grp">${personRow(true)}<tr><td colspan="8" class="muted empty-row">No gifts yet</td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              ${i === 0 ? nameCell(p.gifts.length) : ''}
               <td class="item-cell">${esc(g.name)}${g.stage === GIVEN ? `<small class="given-note">${givenNote(g)} <button type="button" class="clear-link" data-del-gift="${p.id}:${g.id}">Clear now</button></small>` : ''}</td>
-              ${STAGES.map((st, k) => `<td class="ctr"><button type="button" class="dot s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${k <= g.stage ? '✓' : ''}</button></td>`).join('')}
-              <td class="ctr"><label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} aria-label="Buy ${esc(g.name)} online" /></label></td>
+              ${STAGES.map((st, k) => `<td class="ctr c${k}"><button type="button" class="dot s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${k <= g.stage ? '✓' : ''}</button></td>`).join('')}
+              <td class="ctr cb"><label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} aria-label="Buy ${esc(g.name)} online" /></label></td>
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
-          return `<tbody class="grp">${rows}${addRow}</tbody>`;
+          return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
         }).join('');
         return `<div class="table-wrap"><table class="gift-table">
-          <colgroup><col class="c-name"><col>${STAGES.map(() => '<col class="c-dot">').join('')}<col class="c-online"><col class="c-rm"></colgroup>
-          <thead><tr><th>Name</th><th>Item</th>${STAGES.map((st, k) => `<th class="ctr vh s${k}" data-help="${k}" title="${st}: ${STAGE_HELP[k]}" tabindex="0" role="button" aria-label="${st}: ${STAGE_HELP[k]}"><span class="vlabel">${st}</span></th>`).join('')}<th class="ctr vh"><span class="vlabel">Buy online</span></th><th class="ctr vh" aria-label="Remove"><span class="vlabel">Remove</span></th></tr></thead>
+          <colgroup><col>${STAGES.map(() => '<col class="c-dot">').join('')}<col class="c-online"><col class="c-rm"></colgroup>
+          <thead><tr><th class="add-th"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></th>${STAGES.map((st, k) => `<th class="ctr vh s${k} c${k}" data-help="${k}" title="${st}: ${STAGE_HELP[k]}" tabindex="0" role="button" aria-label="${st}: ${STAGE_HELP[k]}"><span class="vlabel">${st}</span></th>`).join('')}<th class="ctr vh cb"><span class="vlabel">Buy online</span></th><th class="ctr vh" aria-label="Remove" title="Remove"><span class="vlabel">🗑</span></th></tr></thead>
           ${body}</table></div>`;
       }
 
@@ -547,6 +575,7 @@
       });
 
       el('people').addEventListener('click', (e) => {
+        if (e.target.closest('[data-add-recipient]')) { openAddRecipient(); return; }
         const h = e.target.closest('[data-help]');
         if (h) { const k = Number(h.dataset.help); toast(`${STAGES[k]}: ${STAGE_HELP[k]}`, 3500); return; }
         const t = e.target.closest('[data-stage],[data-del-gift],[data-remove],[data-gift-open]');
@@ -627,7 +656,7 @@
             <button class="icon-btn small primary" data-pick="${p.id}" type="button">Add</button></li>`;
         }).join('') : '<li class="empty" style="display:block;width:100%">Everyone in your database is already on screen.</li>';
       }
-      el('fab').addEventListener('click', () => { renderAddList(); open('modal-add'); });
+      const openAddRecipient = () => { renderAddList(); open('modal-add'); };
       el('add-list').addEventListener('click', (e) => {
         const b = e.target.closest('[data-pick]'); if (!b) return;
         const p = find(b.dataset.pick); putOnScreen(p); render(); close('modal-add'); toast(`${p.name} added`);
