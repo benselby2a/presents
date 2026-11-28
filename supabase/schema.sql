@@ -84,11 +84,23 @@ create table if not exists presents.gifts (
   recipient_id uuid not null references presents.recipients(id) on delete cascade,
   name text not null check (char_length(btrim(name)) between 1 and 120),
   stage text not null default 'research' check (stage in ('research', 'ordered', 'arrived', 'wrapped')),
+  -- Optional link to the item (shop page etc.).
+  url text check (url is null or (char_length(url) <= 500 and url ~* '^https?://')),
   for_year smallint not null default (extract(year from now())::smallint),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   updated_by text
 );
+
+-- (for databases created before the link column existed)
+alter table presents.gifts add column if not exists url text;
+do $$
+begin
+  alter table presents.gifts add constraint gifts_url_check
+    check (url is null or (char_length(url) <= 500 and url ~* '^https?://'));
+exception
+  when duplicate_object then null;
+end $$;
 
 create index if not exists gifts_recipient_year_idx on presents.gifts (recipient_id, for_year);
 create index if not exists gifts_stage_idx on presents.gifts (stage);
