@@ -143,6 +143,11 @@
       .gift-table tr.done td.item-cell { color: var(--muted); }
       .gift-table td.ctr { text-align: center; vertical-align: middle; padding-left: 2px; padding-right: 2px; }
       .gift-table td.item-cell { text-align: left; vertical-align: middle; }
+      .item-wrap { display: flex; align-items: flex-start; gap: 4px; }
+      .item-name { flex: 1; min-width: 0; }
+      .edit-item { flex-shrink: 0; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; padding: 2px 4px; margin: -2px -4px -2px 0; border-radius: 6px; cursor: pointer; opacity: 0.8; }
+      .edit-item:hover { color: var(--brand); background: var(--surface-raised); opacity: 1; }
+      .item-edit { width: 100%; min-height: 34px; padding: 4px 8px; border: 1px solid var(--brand); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; }
       .gift-table th.ctr { text-align: center; padding-left: 2px; padding-right: 2px; }
       .gift-table .muted { color: var(--muted); font-weight: 500; }
       .gift-table .locked-cell { color: var(--muted); font-size: 0.8rem; }
@@ -289,6 +294,13 @@
       .pick-list small { color: var(--muted); }
       .tag { font-size: 0.68rem; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 1px 6px; border-radius: 999px; margin-left: 6px; }
       .section-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin: 14px 0 4px; }
+      .pal-hint { margin: 0 0 10px; color: var(--muted); font-size: 0.8rem; }
+      .pal-opt { display: block; width: 100%; text-align: left; border: 2px solid var(--border); background: var(--surface); color: var(--text); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+      .pal-opt[aria-checked="true"] { border-color: var(--brand); background: var(--brand-soft); }
+      .pal-name { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
+      .pal-name small { font-weight: 600; color: var(--brand); font-size: 0.72rem; }
+      .pal-row { display: flex; gap: 6px; }
+      .pal-row .step { flex: 1; height: 30px; font-size: 0.64rem; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 2px; cursor: inherit; }
       .bday-picker { display: flex; gap: 8px; margin-top: 4px; }
       .bday-picker select, .bday-picker input { min-height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.95rem; min-width: 0; }
       .bday-picker select { flex: 0 0 auto; }
@@ -301,7 +313,7 @@
       .bday-hint { color: var(--muted); font-size: 0.74rem; font-weight: 500; }
       .bday-btn { width: 112px; min-height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.72rem; font-weight: 600; cursor: pointer; flex-shrink: 0; padding: 0 4px; }
       .bday-btn.empty { color: var(--muted); border-style: dashed; }
-      .viewer-bar { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--muted); margin: -6px 0 12px; padding: 6px 10px; border: 1px dashed var(--border); border-radius: 10px; }
+      .viewer-bar { flex-wrap: wrap; display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--muted); margin: -6px 0 12px; padding: 6px 10px; border: 1px dashed var(--border); border-radius: 10px; }
       .mock-theme { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; min-height: 30px; padding: 2px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; flex-shrink: 0; }
       .viewer-bar select { flex: 1; min-width: 0; min-height: 30px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.8rem; }
       .lock-note { color: var(--brand); font-weight: 600; white-space: nowrap; }
@@ -351,6 +363,7 @@
           <option value="partner">Partner (partner@example.com)</option>
         </select>
         <button type="button" class="mock-theme" id="mock-theme" aria-label="Toggle dark mode (mock-up only)"></button>
+        <button type="button" class="mock-theme" id="mock-colours" aria-label="Try different status colours (mock-up only)">🎨 Colours</button>
       </div>
 
       <section class="card suggest hidden" id="suggest"></section>
@@ -386,6 +399,19 @@
         </div>
         <ul class="pick-list" id="db-list"></ul>
         <button class="icon-btn primary" type="button" id="btn-new-person" style="width:100%">＋ New person</button>
+      </div>
+    </div>
+
+    <!-- Mock-up only: try out different colour sets for the statuses -->
+    <div class="modal center hidden" id="modal-pal" role="dialog" aria-modal="true" aria-labelledby="pal-title">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="pal-title">Status colours</h2>
+          <button class="icon-btn small" type="button" data-close aria-label="Close">✕</button>
+        </div>
+        <p class="pal-hint">Tap one to try it on the app behind. It follows light/dark mode, and is remembered in this browser.</p>
+        <div id="pal-list" role="radiogroup" aria-label="Colour sets"></div>
+        <button class="icon-btn primary" type="button" data-close style="width:100%;margin-top:10px">Done</button>
       </div>
     </div>
 
@@ -654,9 +680,12 @@
         const visible = onScreen.filter((p) => !isLockedFor(p));
         const counts = { research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0), none: visible.filter((p) => !p.gifts.length).length };
         const filtering = filters.research || filters.none;
-        el('filters').innerHTML = `<span class="label">Filter</span>
-          <button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Present Research <span class="n">${counts.research}</span></button>
-          <button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding Gifts <span class="n">${counts.none}</span></button>
+        // Only offer a filter while something matches it (an active one stays so it can be switched off).
+        const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none;
+        el('filters').classList.toggle('hidden', !showResearch && !showNone);
+        el('filters').innerHTML = (!showResearch && !showNone) ? '' : `<span class="label">Filter</span>
+          ${showResearch ? `<button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Present Research <span class="n">${counts.research}</span></button>` : ''}
+          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding Gifts <span class="n">${counts.none}</span></button>` : ''}
           ${filtering ? '<button type="button" class="clear" data-filter="clear">Show all</button>' : ''}`;
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
           if (isLockedFor(p)) return out;
@@ -706,7 +735,7 @@
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}" style="--sel: var(${STAGE_VARS[g.stage]})">
-              <td class="item-cell">${esc(g.name)}</td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button></div></td>
               ${STAGES.map((st, k) => `<td class="ctr st ${k === 0 ? 'st-first' : ''} ${k === STAGES.length - 1 ? 'st-last' : ''} ${k < g.stage ? 'fill' : k === g.stage ? 'cur' : ''}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''} ${k > g.stage + 1 ? 'far' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`).join('')}
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
@@ -769,6 +798,29 @@
         thumb.addEventListener('pointercancel', end);
       });
 
+      /* Inline rename: the ✎ turns the name into a text box. Enter or tapping away saves, Esc cancels. */
+      function startEditGift(btn) {
+        const [pid, gid] = btn.dataset.editGift.split(':').map(Number);
+        const gift = find(pid).gifts.find((g) => g.id === gid);
+        const cell = btn.closest('td');
+        cell.innerHTML = `<input class="item-edit" type="text" maxlength="80" aria-label="Gift name" />`;
+        const input = cell.querySelector('input');
+        input.value = gift.name;
+        input.focus(); input.select();
+        let done = false;
+        const finish = (save) => {
+          if (done) return; done = true;
+          const name = titleCase(input.value);
+          if (save && name && name !== gift.name) { gift.name = name; toast('Name updated'); }
+          render();
+        };
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+          else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+        });
+        input.addEventListener('blur', () => finish(true));
+      }
+
       function toast(msg, ms = 1700) {
         document.querySelectorAll('.toast').forEach((x) => x.remove());
         const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
@@ -799,8 +851,9 @@
         }
         const h = e.target.closest('[data-help]');
         if (h) { const k = Number(h.dataset.help); toast(`${STAGES[k]}: ${STAGE_HELP[k]}`, 3500); return; }
-        const t = e.target.closest('[data-stage],[data-del-gift],[data-remove],[data-gift-open]');
+        const t = e.target.closest('[data-stage],[data-del-gift],[data-remove],[data-gift-open],[data-edit-gift]');
         if (!t) return;
+        if (t.dataset.editGift) { startEditGift(t); return; }
         if (t.dataset.giftOpen) {
           const f = document.querySelector(`[data-add-gift="${t.dataset.giftOpen}"]`);
           const box = f.closest('.add-row') || f;      // table view wraps the form in a row
@@ -953,6 +1006,41 @@
         close('modal-form'); render(); toast(editing ? 'Saved' : `${name} added`);
         if (!addToScreen) { renderDb(); open('modal-db'); }
       });
+
+      /* ── Mock-up only: status colour sets to choose from ──
+         Each set has 4 colours (Research, Ordered, Arrived, Wrapped) for light mode and 4 lighter ones for dark mode. */
+      const PALETTES = [
+        { name: 'Current: amber, blue, purple, green', light: ['#b45309', '#1d4ed8', '#7c3aed', '#047857'], dark: ['#fbbf24', '#93c5fd', '#c4b5fd', '#6ee7b7'] },
+        { name: 'Traffic light: red, orange, gold, green', light: ['#dc2626', '#ea580c', '#a16207', '#15803d'], dark: ['#f87171', '#fb923c', '#facc15', '#4ade80'] },
+        { name: 'Ocean: cyan, blue, indigo, teal', light: ['#0e7490', '#1d4ed8', '#4338ca', '#0f766e'], dark: ['#67e8f9', '#7dd3fc', '#a5b4fc', '#5eead4'] },
+        { name: 'Sunset: orange, pink, purple, indigo', light: ['#c2410c', '#be185d', '#7e22ce', '#4338ca'], dark: ['#fdba74', '#f9a8d4', '#d8b4fe', '#a5b4fc'] },
+        { name: 'Festive: red, gold, pine, navy', light: ['#b91c1c', '#a16207', '#166534', '#1e3a8a'], dark: ['#fca5a5', '#fcd34d', '#86efac', '#93c5fd'] },
+        { name: 'Teal ramp: light to deep, one colour', light: ['#14b8a6', '#0d9488', '#0f766e', '#115e59'], dark: ['#99f6e4', '#5eead4', '#2dd4bf', '#14b8a6'] },
+        { name: 'Colour-blind friendly', light: ['#b45f06', '#0072b2', '#a8497f', '#007a5a'], dark: ['#f0a73a', '#56b4e9', '#e08ab8', '#2fd0a0'] },
+      ];
+      let palIndex = 0;
+      try { const saved = Number(localStorage.getItem('mpt-palette')); if (Number.isInteger(saved) && PALETTES[saved]) palIndex = saved; } catch (e) {}
+      function applyPalette() {
+        const root = document.documentElement, dark = root.dataset.theme === 'dark', vars = STAGE_VARS;
+        if (palIndex === 0) vars.forEach((v) => root.style.removeProperty(v));      // the built-in colours
+        else vars.forEach((v, k) => root.style.setProperty(v, PALETTES[palIndex][dark ? 'dark' : 'light'][k]));
+      }
+      function renderPalettes() {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        el('pal-list').innerHTML = PALETTES.map((pal, i) => `
+          <button type="button" class="pal-opt" role="radio" aria-checked="${i === palIndex}" data-pal="${i}">
+            <span class="pal-name">${pal.name}${i === palIndex ? '<small>Selected</small>' : ''}</span>
+            <span class="pal-row">${STAGES.map((st, k) => `<span class="step ${k === 1 ? 'on' : k === 0 ? 'past' : ''}" style="--c:${pal[dark ? 'dark' : 'light'][k]}">${st}</span>`).join('')}</span>
+          </button>`).join('');
+      }
+      el('mock-colours').addEventListener('click', () => { renderPalettes(); open('modal-pal'); });
+      el('pal-list').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pal]'); if (!b) return;
+        palIndex = Number(b.dataset.pal); try { localStorage.setItem('mpt-palette', String(palIndex)); } catch (err) {}
+        applyPalette(); renderPalettes();
+      });
+      new MutationObserver(() => { applyPalette(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      applyPalette();
 
       // Mock-up only: a manual dark/light switch so both themes can be previewed. It isn't part of the real app.
       const themeBtn = el('mock-theme');
