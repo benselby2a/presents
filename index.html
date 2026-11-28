@@ -74,7 +74,7 @@
       .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; margin-bottom: 12px; }
       .gift-table { width: 100%; min-width: 300px; border-collapse: collapse; table-layout: fixed; font-size: 0.84rem; }
       .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: var(--surface-raised); vertical-align: bottom; }
-      .gift-table th:first-child, .gift-table td:first-child { padding-left: 10px; }
+      .gift-table th:first-child, .gift-table td.name-cell { padding-left: 10px; }
       .gift-table td { padding: 8px 6px; vertical-align: top; border-top: 1px solid var(--border); }
       .gift-table tbody.grp:first-of-type td { border-top: 0; }
       .gift-table tbody.grp + tbody.grp > tr:first-child td { border-top: 2px solid var(--border); }
@@ -86,6 +86,8 @@
       .name-actions button.rm:hover { color: var(--danger); text-decoration: underline; }
       .gift-table { min-width: 350px; }
       .c-name { width: 20%; } .c-dot { width: 27px; } .c-online { width: 30px; } .c-rm { width: 28px; }
+      th[data-help] { cursor: help; }
+      .toast { max-width: 86vw; text-align: center; border-radius: 14px; }
       .vh { height: 74px; padding: 6px 0 !important; }
       .vlabel { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 0.62rem; }
       th.s0 { color: var(--s-research); } th.s1 { color: var(--s-ordered); } th.s2 { color: var(--s-arrived); } th.s3 { color: var(--s-wrapped); } th.s4 { color: var(--s-given); }
@@ -102,7 +104,8 @@
         .gift-table td.item-cell small.given-note { font-size: 0.62rem; }
       }
       .gift-table tr.done td.item-cell { color: var(--muted); }
-      .gift-table td.ctr { text-align: center; padding-left: 2px; padding-right: 2px; }
+      .gift-table td.ctr { text-align: center; vertical-align: middle; padding-left: 2px; padding-right: 2px; }
+      .gift-table td.item-cell { text-align: left; vertical-align: middle; }
       .gift-table th.ctr { text-align: center; padding-left: 2px; padding-right: 2px; }
       .gift-table .muted { color: var(--muted); font-weight: 500; }
       .gift-table .locked-cell { color: var(--muted); font-size: 0.8rem; }
@@ -323,6 +326,13 @@
 
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped Up', 'Given'];
+      const STAGE_HELP = [
+        'Still deciding what to get. Ideas and price checking.',
+        'Bought or ordered, waiting for it to arrive.',
+        'It has arrived and is ready to be wrapped.',
+        'Wrapped and ready to give.',
+        'Handed over. It clears from the list after a week.',
+      ];
       const GIVEN = STAGES.length - 1;
       const GIVEN_KEEP_DAYS = 7;   // gifts marked Given stay on the list this long, then drop off
       const DAY_MS = 86400000;
@@ -471,7 +481,7 @@
             <tr class="${g.stage >= 3 ? 'done' : ''}">
               ${i === 0 ? nameCell(p.gifts.length) : ''}
               <td class="item-cell">${esc(g.name)}${g.stage === GIVEN ? `<small class="given-note">${givenNote(g)}</small>` : ''}</td>
-              ${STAGES.map((st, k) => `<td class="ctr"><button type="button" class="dot s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}">${k <= g.stage ? '✓' : ''}</button></td>`).join('')}
+              ${STAGES.map((st, k) => `<td class="ctr"><button type="button" class="dot s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${k <= g.stage ? '✓' : ''}</button></td>`).join('')}
               <td class="ctr"><label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} aria-label="Buy ${esc(g.name)} online" /></label></td>
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
@@ -479,7 +489,7 @@
         }).join('');
         return `<div class="table-wrap"><table class="gift-table">
           <colgroup><col class="c-name"><col>${STAGES.map(() => '<col class="c-dot">').join('')}<col class="c-online"><col class="c-rm"></colgroup>
-          <thead><tr><th>Name</th><th>Item</th>${STAGES.map((st, k) => `<th class="ctr vh s${k}"><span class="vlabel">${st}</span></th>`).join('')}<th class="ctr vh"><span class="vlabel">Buy online</span></th><th class="ctr vh" aria-label="Remove"><span class="vlabel">Remove</span></th></tr></thead>
+          <thead><tr><th>Name</th><th>Item</th>${STAGES.map((st, k) => `<th class="ctr vh s${k}" data-help="${k}" title="${st}: ${STAGE_HELP[k]}" tabindex="0" role="button" aria-label="${st}: ${STAGE_HELP[k]}"><span class="vlabel">${st}</span></th>`).join('')}<th class="ctr vh"><span class="vlabel">Buy online</span></th><th class="ctr vh" aria-label="Remove"><span class="vlabel">Remove</span></th></tr></thead>
           ${body}</table></div>`;
       }
 
@@ -489,9 +499,10 @@
         if (st === GIVEN) g.givenAt = Date.now(); else delete g.givenAt;
       }
 
-      function toast(msg) {
+      function toast(msg, ms = 1700) {
+        document.querySelectorAll('.toast').forEach((x) => x.remove());
         const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-        document.body.appendChild(t); setTimeout(() => t.remove(), 1700);
+        document.body.appendChild(t); setTimeout(() => t.remove(), ms);
       }
 
       el('suggest').addEventListener('click', (e) => {
@@ -500,6 +511,8 @@
       });
 
       el('people').addEventListener('click', (e) => {
+        const h = e.target.closest('[data-help]');
+        if (h) { const k = Number(h.dataset.help); toast(`${STAGES[k]}: ${STAGE_HELP[k]}`, 3500); return; }
         const t = e.target.closest('[data-stage],[data-del-gift],[data-remove],[data-gift-open]');
         if (!t) return;
         if (t.dataset.giftOpen) {
