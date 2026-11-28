@@ -169,8 +169,7 @@
       .banner-xmas h2 { color: #2e7d4f; } [data-theme="dark"] .banner-xmas h2 { color: #6ee7b7; }
       .banner-xmas p { margin: 0 0 10px; font-size: 0.9rem; }
       .banner-xmas .icon-btn { width: 100%; background: #2e9e5b; color: #fff; border: none; }
-      .lock-chip { border: 0; background: none; padding: 0; color: var(--muted); font-size: 0.76rem; cursor: pointer; text-decoration: underline dotted; }
-      .lock-chip.on { color: var(--brand); font-weight: 600; }
+      .lock-note { color: var(--brand); font-weight: 600; white-space: nowrap; }
       .locked { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-raised); border: 1px dashed var(--border); color: var(--muted); font-size: 0.88rem; }
       .locked b { color: var(--text); word-break: break-all; }
       .pick-list li.db-row { gap: 6px; padding: 8px 0; }
@@ -395,9 +394,7 @@
               <div class="locked"><span aria-hidden="true">🔒</span><span>These presents are hidden and only visible to <b>${esc(p.addedBy)}</b>.</span></div>
             </section>`;
           }
-          const lock = isOwner(p)
-            ? `<button class="lock-chip ${p.hidden ? 'on' : ''}" data-lock="${p.id}" type="button">${p.hidden ? '🔒 Only you can see these' : '🔓 Visible to everyone'}</button>`
-            : '';
+          const lock = (isOwner(p) && p.hidden) ? `<span class="lock-note">🔒 Only you can see these</span>` : '';
           const meta = [bday, lock].filter(Boolean).join(' · ');
           const gifts = p.gifts.length
             ? p.gifts.map((g) => `
@@ -452,13 +449,8 @@
       });
 
       el('people').addEventListener('click', (e) => {
-        const t = e.target.closest('[data-stage],[data-del-gift],[data-remove],[data-gift-open],[data-lock]');
+        const t = e.target.closest('[data-stage],[data-del-gift],[data-remove],[data-gift-open]');
         if (!t) return;
-        if (t.dataset.lock) {
-          const p = find(t.dataset.lock); p.hidden = !p.hidden; render();
-          toast(p.hidden ? `Only you can see ${p.name}'s presents` : `${p.name}'s presents are visible to everyone`);
-          return;
-        }
         if (t.dataset.giftOpen) {
           const f = document.querySelector(`[data-add-gift="${t.dataset.giftOpen}"]`);
           f.classList.toggle('hidden');
