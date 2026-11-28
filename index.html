@@ -105,7 +105,12 @@
       .gift-table tbody.gap td { height: 18px; padding: 0; background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
       .gift-table tr.person-row td { border-top: 0 !important; border-left: 4px solid var(--brand); }
       .gift-table tr.person-row + tr td { border-top: 1px solid var(--border); }
-      .person-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .person-line { display: flex; align-items: center; gap: 10px; }
+      .person-line .pname { flex: 0 1 auto; }
+      .add-inline { border: 0; background: var(--brand); color: #fff; border-radius: 8px; padding: 6px 10px; min-height: 30px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); flex-shrink: 0; }
+      .add-inline:active { transform: scale(0.97); }
+      .rm-x { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
+      .rm-x:hover { background: var(--surface); color: var(--danger); }
       .pname { min-width: 0; display: flex; flex-direction: column; }
       .pname b { font-size: 0.95rem; overflow-wrap: anywhere; }
       .pname small { color: var(--muted); font-size: 0.7rem; font-weight: 500; }
@@ -533,7 +538,7 @@
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
           const personRow = (actions) => `<tr class="person-row"><td colspan="8"><div class="person-line">
               <span class="pname"><b>${esc(p.name)}</b>${bday || lockNote ? `<small>${[bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ')}</small>` : ''}</span>
-              ${actions ? `<span class="name-actions"><button type="button" class="add" data-gift-open="${p.id}">＋ Gift</button><button type="button" class="rm" data-remove="${p.id}">Remove</button></span>` : ''}
+              ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}">＋ Gift</button><button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
             </div></td></tr>`;
           if (isLockedFor(p)) {
             return `<tbody class="grp">${personRow(false)}<tr><td colspan="8" class="locked-cell">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></td></tr></tbody>`;
