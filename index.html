@@ -248,9 +248,21 @@
       .pick-list small { color: var(--muted); }
       .tag { font-size: 0.68rem; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 1px 6px; border-radius: 999px; margin-left: 6px; }
       .section-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin: 14px 0 4px; }
+      .bday-picker { display: flex; gap: 8px; margin-top: 4px; }
+      .bday-picker select, .bday-picker input { min-height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.95rem; min-width: 0; }
+      .bday-picker select { flex: 0 0 auto; }
+      .bday-picker select[data-bd="d"] { width: 22%; } .bday-picker select[data-bd="m"] { width: 30%; }
+      .bday-picker input { flex: 1; }
+      .bday-err { color: var(--danger); font-size: 0.8rem; font-weight: 600; min-height: 0; margin-top: 4px; }
+      .turns { display: inline-block; font-weight: 700; font-size: 0.68rem; padding: 0 6px; border-radius: 999px; background: var(--surface-raised); color: var(--muted); vertical-align: baseline; white-space: nowrap; }
+      .turns.gold { background: #fbe9a8; color: #7a5400; box-shadow: inset 0 0 0 1px #e0b43a; }
+      [data-theme="dark"] .turns.gold { background: #4a3a0c; color: #ffd966; box-shadow: inset 0 0 0 1px #b8922a; }
+      .bday-hint { color: var(--muted); font-size: 0.74rem; font-weight: 500; }
+      .bday-btn { width: 112px; min-height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.72rem; font-weight: 600; cursor: pointer; flex-shrink: 0; padding: 0 4px; }
+      .bday-btn.empty { color: var(--muted); border-style: dashed; }
       .viewer-bar { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--muted); margin: -6px 0 12px; padding: 6px 10px; border: 1px dashed var(--border); border-radius: 10px; }
       .mock-theme { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; min-height: 30px; padding: 2px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; flex-shrink: 0; }
-      .viewer-bar select { flex: 1; min-height: 30px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.8rem; }
+      .viewer-bar select { flex: 1; min-width: 0; min-height: 30px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.8rem; }
       .lock-note { color: var(--brand); font-weight: 600; white-space: nowrap; }
       .locked { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-raised); border: 1px dashed var(--border); color: var(--muted); font-size: 0.88rem; }
       .locked b { color: var(--text); word-break: break-all; }
@@ -317,6 +329,22 @@
       </div>
     </div>
 
+    <!-- Birthday editor (day / month / optional year) -->
+    <div class="modal center hidden" id="modal-bday" role="dialog" aria-modal="true" aria-labelledby="bd-title">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="bd-title">Birthday</h2>
+          <button class="icon-btn small" type="button" data-close aria-label="Close">✕</button>
+        </div>
+        <div id="bd-mount"></div>
+        <small class="bday-hint" style="display:block;margin:6px 0 14px">Day and month are enough. Add the year only if you know it.</small>
+        <div class="modal-actions">
+          <button class="icon-btn" type="button" id="bd-clear">Clear</button>
+          <button class="icon-btn primary" type="button" id="bd-save">Save</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Add / edit a person in the database -->
     <div class="modal center hidden" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="form-title">
       <form class="modal-content" id="person-form" autocomplete="off">
@@ -327,9 +355,10 @@
         <label class="field">Name
           <input type="text" id="f-name" placeholder="e.g. Grandma" required />
         </label>
-        <label class="field">Birthday (optional)
-          <input type="date" id="f-bday" />
-        </label>
+        <div class="field">Birthday (optional)
+          <div id="f-bday"></div>
+          <small class="bday-hint">Day and month are enough. Add the year only if you know it.</small>
+        </div>
         <label class="check">
           <input type="checkbox" id="f-hidden" />
           <span class="box">✓</span>
@@ -386,9 +415,9 @@
       // Sample data only. The real app will read/write the shared hub Supabase project.
       // `onScreen` = this person currently has an upcoming gift and is shown on the main screen.
       // Birthdays are set relative to today so the suggestion box always has something to show.
-      const isoIn = (days, year) => {
+      const isoIn = (days, year) => {        // no year given -> a day/month-only birthday
         const d = new Date(); d.setDate(d.getDate() + days);
-        return `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return `${year ? year + '-' : ''}${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       };
       const people = [
         { id: 1, name: 'Mum',        birthday: '1962-03-14', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
@@ -398,11 +427,11 @@
           { id: 22, name: 'Birthday card', stage: GIVEN, givenAt: Date.now() - 3 * DAY_MS } ] },
         { id: 3, name: 'Emily',      birthday: '2016-12-20', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
           { id: 31, name: 'Lego Friends set', stage: 3 }, { id: 32, name: 'Art easel with adjustable legs and paint tray', stage: 2 }, { id: 33, name: 'Book token', stage: 0 } ] },
-        { id: 4, name: 'Gran',       birthday: isoIn(9, 1948),  xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
+        { id: 4, name: 'Gran',       birthday: isoIn(9, new Date().getFullYear() - 80),  xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
         { id: 5, name: 'Uncle Pete', birthday: isoIn(22, 1971), xmas: false, onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
         { id: 6, name: 'Sophie',     birthday: '1990-05-30', xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
         { id: 7, name: 'Neighbour Jo', birthday: '',         xmas: false, onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
-        { id: 8, name: 'Alex',       birthday: '1989-08-11', xmas: true,  onScreen: true,  addedBy: 'partner@example.com', hidden: true, gifts: [
+        { id: 8, name: 'Alex',       birthday: '08-11', xmas: true,  onScreen: true,  addedBy: 'partner@example.com', hidden: true, gifts: [
           { id: 81, name: 'Surprise weekend away', stage: 0 } ] },
       ];
 
@@ -417,18 +446,68 @@
       const byName = (a, b) => a.name.localeCompare(b.name);
       const find = (id) => people.find((p) => p.id === Number(id));
 
-      function daysToBirthday(iso) {
-        if (!iso) return null;
-        const [, m, d] = iso.split('-').map(Number);
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        let next = new Date(today.getFullYear(), m - 1, d);
-        if (next < today) next = new Date(today.getFullYear() + 1, m - 1, d);
-        return Math.round((next - today) / 86400000);
+      /* Birthdays are stored as 'YYYY-MM-DD' when the year is known, or 'MM-DD' when it isn't. */
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      function parseBirthday(b) {
+        if (!b) return null;
+        let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b); if (m) return { y: +m[1], m: +m[2], d: +m[3] };
+        m = /^(\d{2})-(\d{2})$/.exec(b); if (m) return { y: null, m: +m[1], d: +m[2] };
+        return null;
       }
-      function birthdayLabel(iso) {
-        if (!iso) return '';
-        const [, m, d] = iso.split('-').map(Number);
-        return new Date(2000, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      // Next occurrence of a birthday: days away, and (if the year is known) the age they turn.
+      function upcomingBirthday(b) {
+        const x = parseBirthday(b); if (!x) return null;
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        let year = today.getFullYear();
+        let next = new Date(year, x.m - 1, x.d);
+        if (next < today) { year += 1; next = new Date(year, x.m - 1, x.d); }
+        const turns = x.y ? year - x.y : null;
+        return { days: Math.round((next - today) / 86400000), turns, milestone: turns !== null && turns > 0 && turns % 10 === 0 };
+      }
+      function daysToBirthday(b) { const u = upcomingBirthday(b); return u ? u.days : null; }
+      // Small "turns 40" chip; gold for milestone birthdays (every 10th). Empty if the year isn't known.
+      function turnsChip(b) {
+        const u = upcomingBirthday(b);
+        if (!u || u.turns === null || u.turns <= 0) return '';
+        return `<span class="turns ${u.milestone ? 'gold' : ''}" title="${u.milestone ? 'Milestone birthday' : ''}">${u.milestone ? '★ ' : ''}turns ${u.turns}</span>`;
+      }
+      function birthdayLabel(b, withYear = false) {
+        const x = parseBirthday(b); if (!x) return '';
+        return `${x.d} ${MONTHS[x.m - 1]}${withYear && x.y ? ' ' + x.y : ''}`;
+      }
+
+      /* Day / month / optional year picker (used in the person form and the Recipients list) */
+      function bdayPickerHtml() {
+        const yr = new Date().getFullYear();
+        return `<div class="bday-picker">
+          <select data-bd="d" aria-label="Day"><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select>
+          <select data-bd="m" aria-label="Month"><option value="">Month</option>${MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select>
+          <input type="number" inputmode="numeric" data-bd="y" placeholder="Year (optional)" min="1900" max="${yr}" aria-label="Year (optional)" />
+        </div><div class="bday-err" role="alert"></div>`;
+      }
+      function setBdayPicker(root, b) {
+        const x = parseBirthday(b) || {};
+        root.querySelector('[data-bd="d"]').value = x.d || '';
+        root.querySelector('[data-bd="m"]').value = x.m || '';
+        root.querySelector('[data-bd="y"]').value = x.y || '';
+        root.querySelector('.bday-err').textContent = '';
+      }
+      // Returns { value } ('' if left blank) or { error }.
+      function readBdayPicker(root) {
+        const d = root.querySelector('[data-bd="d"]').value, m = root.querySelector('[data-bd="m"]').value, y = root.querySelector('[data-bd="y"]').value.trim();
+        const err = (message) => { root.querySelector('.bday-err').textContent = message; return { error: message }; };
+        root.querySelector('.bday-err').textContent = '';
+        if (!d && !m && !y) return { value: '' };
+        if (!d || !m) return err('Choose both a day and a month. The year is optional.');
+        let year = null;
+        if (y) {
+          year = Number(y);
+          if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear()) return err(`Year should be between 1900 and ${new Date().getFullYear()}, or left blank.`);
+        }
+        const probe = new Date(year || 2000, Number(m) - 1, Number(d));      // 2000 is a leap year, so 29 Feb is allowed with no year
+        if (probe.getMonth() !== Number(m) - 1 || probe.getDate() !== Number(d)) return err(`${MONTHS[Number(m) - 1]} doesn't have a day ${d}${year ? ' in ' + year : ''}.`);
+        const mm = String(m).padStart(2, '0'), dd = String(d).padStart(2, '0');
+        return { value: year ? `${year}-${mm}-${dd}` : `${mm}-${dd}` };
       }
       function whenText(days) { return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`; }
       const colourFor = (p) => COLOURS[p.id % COLOURS.length];
@@ -514,7 +593,7 @@
             + (suggestOpen ? soon.map(({ p, days }) => `
               <div class="suggest-row">
                 <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
-                <span class="who"><b>${esc(p.name)}</b><small>${birthdayLabel(p.birthday)} · ${whenText(days)}</small></span>
+                <span class="who"><b>${esc(p.name)}</b><small>${birthdayLabel(p.birthday)} · ${whenText(days)} ${turnsChip(p.birthday)}</small></span>
                 <button class="icon-btn small primary" data-suggest="${p.id}" type="button">＋ Add</button>
               </div>`).join('') : '')
           : '';
@@ -534,7 +613,7 @@
         const body = !shown.length
           ? `<tbody class="grp"><tr><td colspan="7" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</div></td></tr></tbody>`
           : shown.map((p) => {
-          const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)}` : '';
+          const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
           const personRow = (actions, canHide) => `<tr class="person-row"><td colspan="7"><div class="person-line sticky-in">
               <span class="pname"><b>${esc(p.name)}</b>${bday || lockNote ? `<small>${[bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ')}</small>` : ''}</span>
@@ -666,7 +745,7 @@
           return `<li>
             <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
             <span class="who"><b>${esc(p.name)}${p.xmas ? '<span class="tag">🎄</span>' : ''}</b>
-              <small>${p.birthday ? `🎂 ${birthdayLabel(p.birthday)} · ${whenText(days)}` : 'No birthday saved'}</small></span>
+              <small>${p.birthday ? `🎂 ${birthdayLabel(p.birthday)} · ${whenText(days)} ${turnsChip(p.birthday)}` : 'No birthday saved'}</small></span>
             <button class="icon-btn small primary" data-pick="${p.id}" type="button">Add</button></li>`;
         }).join('') : '<li class="empty" style="display:block;width:100%">Everyone in your database is already on screen.</li>';
       }
@@ -687,7 +766,7 @@
           <li class="db-row">
             <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
             <span class="who" title="Added by ${mine ? 'you' : esc(p.addedBy)}"><b>${esc(p.name)}${p.hidden && !mine ? ' 🔒' : ''}</b></span>
-            <input type="date" data-bday="${p.id}" value="${esc(p.birthday)}" aria-label="Birthday for ${esc(p.name)}" />
+            <button class="bday-btn ${p.birthday ? '' : 'empty'}" data-bday-edit="${p.id}" type="button" aria-label="Birthday for ${esc(p.name)}">${p.birthday ? '🎂 ' + birthdayLabel(p.birthday, true) : '＋ Birthday'}</button>
             <button class="xmas-toggle ${p.xmas ? 'on' : ''}" data-xmas="${p.id}" type="button" aria-pressed="${p.xmas}" aria-label="Christmas present each year for ${esc(p.name)}" title="Christmas present each year">🎄</button>
             ${mine
               ? `<button class="lock-toggle ${p.hidden ? 'on' : ''}" data-dblock="${p.id}" type="button" aria-pressed="${p.hidden}" aria-label="Hide presents for ${esc(p.name)} from others" title="${p.hidden ? 'Only you can see these presents' : 'Presents visible to everyone'}">${p.hidden ? '🔒' : '🔓'}</button>`
@@ -698,11 +777,16 @@
       }
       el('btn-people').addEventListener('click', () => { renderDb(); open('modal-db'); });
       el('btn-new-person').addEventListener('click', () => { close('modal-db'); openForm(null, false); });
-      el('db-list').addEventListener('change', (e) => {
-        const b = e.target.closest('[data-bday]'); if (!b) return;
-        find(b.dataset.bday).birthday = b.value; render(); toast('Birthday saved');
-      });
+      // Birthday editor opened from the Recipients list
+      let bdayEditing = null;
+      el('bd-mount').innerHTML = bdayPickerHtml();
+      el('f-bday').innerHTML = bdayPickerHtml();
+      const saveBirthday = (value) => { bdayEditing.birthday = value; close('modal-bday'); render(); renderDb(); toast(value ? 'Birthday saved' : 'Birthday cleared'); };
+      el('bd-save').addEventListener('click', () => { const r = readBdayPicker(el('bd-mount')); if (!r.error) saveBirthday(r.value); });
+      el('bd-clear').addEventListener('click', () => saveBirthday(''));
       el('db-list').addEventListener('click', (e) => {
+        const be = e.target.closest('[data-bday-edit]');
+        if (be) { bdayEditing = find(be.dataset.bdayEdit); el('bd-title').textContent = `Birthday for ${bdayEditing.name}`; setBdayPicker(el('bd-mount'), bdayEditing.birthday); open('modal-bday'); return; }
         const lk = e.target.closest('[data-dblock]'), del = e.target.closest('[data-dbdel]'), xm = e.target.closest('[data-xmas]');
         if (lk) { const p = find(lk.dataset.dblock); p.hidden = !p.hidden; renderDb(); render(); toast(p.hidden ? `Only you can see ${p.name}'s presents` : `${p.name}'s presents are visible to everyone`); return; }
         if (xm) { const p = find(xm.dataset.xmas); p.xmas = !p.xmas; renderDb(); render(); return; }
@@ -720,7 +804,7 @@
       function openForm(p, thenAddToScreen) {
         editing = p; addToScreen = thenAddToScreen;
         el('form-title').textContent = p ? 'Edit person' : 'New person';
-        el('f-name').value = p ? p.name : ''; el('f-bday').value = p ? p.birthday : ''; el('f-xmas').checked = p ? p.xmas : true;
+        el('f-name').value = p ? p.name : ''; setBdayPicker(el('f-bday'), p ? p.birthday : ''); el('f-xmas').checked = p ? p.xmas : true;
         el('f-hidden').checked = p ? p.hidden : false;
         const canLock = !p || isOwner(p);
         el('f-hidden').disabled = !canLock;
@@ -733,11 +817,12 @@
       el('person-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const name = titleCase(el('f-name').value); if (!name) return;
+        const bd = readBdayPicker(el('f-bday')); if (bd.error) return;
         if (editing) {
-          Object.assign(editing, { name, birthday: el('f-bday').value, xmas: el('f-xmas').checked });
+          Object.assign(editing, { name, birthday: bd.value, xmas: el('f-xmas').checked });
           if (isOwner(editing)) editing.hidden = el('f-hidden').checked;
         } else {
-          people.push({ id: nextId++, name, birthday: el('f-bday').value, xmas: el('f-xmas').checked, onScreen: addToScreen, onScreenAt: Date.now(),
+          people.push({ id: nextId++, name, birthday: bd.value, xmas: el('f-xmas').checked, onScreen: addToScreen, onScreenAt: Date.now(),
                         addedBy: viewerEmail(), hidden: el('f-hidden').checked, gifts: [] });
         }
         close('modal-form'); render(); toast(editing ? 'Saved' : `${name} added`);
