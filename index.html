@@ -133,7 +133,6 @@
       .name-actions button.rm:hover { color: var(--danger); text-decoration: underline; }
       .c-dot { width: 68px; } .c-rm { width: 30px; }
       th[data-help] { cursor: help; }
-      .toast { max-width: 86vw; text-align: center; border-radius: 14px; }
       .gift-table td.item-cell { overflow-wrap: break-word; font-weight: 600; }
       @media (max-width: 380px) {
         .gift-table { font-size: 0.8rem; }
@@ -144,8 +143,10 @@
       /* The status area of each row is tinted by the current status; the item name column stays plain. */
       .item-wrap { display: flex; align-items: center; gap: 4px; }
       .item-name { flex: 1; min-width: 0; }
-      .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
+      .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 30px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
       .edit-item:hover { color: var(--brand); background: var(--surface-raised); opacity: 1; }
+      .edit-item.del-item { width: 28px; }
+      .edit-item.del-item:hover { color: var(--danger); }
       .item-edit { width: 100%; min-height: 34px; padding: 4px 8px; border: 1px solid var(--brand); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; }
       .gift-table th.ctr { text-align: center; padding-left: 2px; padding-right: 2px; }
       .gift-table .muted { color: var(--muted); font-weight: 500; }
@@ -315,7 +316,10 @@
       .xmas-toggle { border: 1px solid var(--border); background: var(--surface-raised); color: var(--muted); border-radius: 10px; width: 36px; min-height: 36px; padding: 0; font-size: 1rem; cursor: pointer; flex-shrink: 0; filter: grayscale(1); opacity: 0.6; }
       .xmas-toggle.on { background: var(--brand-soft); border-color: var(--brand); filter: none; opacity: 1; }
       .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-      .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; z-index: 30; }
+      .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; z-index: 40; background: var(--text); color: var(--bg); border-radius: 999px; padding: 11px 16px; max-width: min(92vw, 520px); font-size: 0.88rem; font-weight: 700; line-height: 1.25; text-align: center; display: inline-flex; align-items: center; gap: 12px; box-shadow: 0 8px 20px rgb(0 0 0 / 0.25); }
+      .toast.has-undo { cursor: pointer; }
+      .toast .undo-btn { flex-shrink: 0; border: 0; background: rgb(255 255 255 / 0.2); color: inherit; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+      [data-theme="dark"] .toast .undo-btn { background: rgb(0 0 0 / 0.14); }
     </style>
   </head>
   <body>
@@ -690,10 +694,29 @@
         return sync(() => updateMany(list, (p) => ({ on_screen: true, on_screen_at: new Date(p.onScreenAt).toISOString(), hidden_from: p.offFor })),
           () => before.forEach((b) => Object.assign(b.p, { onScreen: b.onScreen, onScreenAt: b.onScreenAt, offFor: b.offFor })), "Couldn't add them to the screen");
       }
+      // Undo for adding people to the screen. Only the person who added a recipient can take them off the shared
+      // screen, so for anyone else's recipient the undo just hides them from this user's own view.
+      function restoreRecipients(before) {
+        before.forEach((b) => {
+          const p = b.p;
+          if (!b.onScreen && !isOwner(p)) { p.onScreen = true; p.offFor = [...new Set([...(b.offFor || []), me.id])]; }
+          else { p.onScreen = b.onScreen; p.onScreenAt = b.onScreenAt; p.offFor = b.offFor; }
+        });
+        render(); refreshOpenSheets();
+        sync(async () => {
+          const rs = await Promise.all(before.map(async (b) => { await ready(b.p); return sbClient.from('recipients').update({ on_screen: b.p.onScreen, hidden_from: b.p.offFor }).eq('id', b.p.dbId); }));
+          return rs.find((r) => r && r.error) || {};
+        }, () => scheduleRefresh(0), "Couldn't undo that");
+      }
+      function showPeopleUndoable(list, message) {
+        const before = list.map((p) => ({ p, onScreen: p.onScreen, onScreenAt: p.onScreenAt, offFor: p.offFor }));
+        showPeople(list);
+        toastUndo(message, () => restoreRecipients(before));
+      }
       function addAllXmas() {
         const todo = people.filter((p) => !isShown(p) && p.xmas);
-        showPeople(todo);
-        close('modal-add'); toast(`Added ${todo.length} for Christmas`);
+        showPeopleUndoable(todo, `Added ${todo.length} for Christmas`);
+        close('modal-add');
       }
 
       /* ── Idle people drop off the screen ──
@@ -746,10 +769,11 @@
         } catch (e) { return new Set(); }
       }
       function dismissCurrentBirthdays() {
-        const keys = loadDismissed();
+        const keys = loadDismissed(), added = [];
         people.filter((p) => !isShown(p) && p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS)
-              .forEach((p) => keys.add(birthdayKey(p, daysToBirthday(p.birthday))));
+              .forEach((p) => { const k = birthdayKey(p, daysToBirthday(p.birthday)); if (!keys.has(k)) added.push(k); keys.add(k); });
         try { localStorage.setItem(DISMISS_KEY, JSON.stringify([...keys])); } catch (e) {}
+        return added;
       }
 
       /* ── Main screen ───────────────────────────── */
@@ -828,7 +852,7 @@
 
       function tableHtml(shown) {
         const body = !shown.length
-          ? `<tbody class="grp"><tr><td colspan="${slotCount() + 2}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
+          ? `<tbody class="grp"><tr><td colspan="${slotCount() + 1}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
               !dbState.loaded ? (dbState.error ? '' : 'Loading…')
               : filters.research || filters.none ? 'Nothing matches these filters.'
               : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
@@ -837,7 +861,7 @@
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
           const personRow = (actions, canHide) => {
             const meta = [bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ');
-            return `<tr class="person-row"><td colspan="${slotCount() + 2}"><div class="person-line sticky-in">
+            return `<tr class="person-row"><td colspan="${slotCount() + 1}"><div class="person-line sticky-in">
               <b class="pname">${esc(p.name)}</b>
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}" aria-label="Add a gift for ${esc(p.name)}" title="Add a gift">＋</button>` : '<span class="add-spacer"></span>'}
               ${meta ? `<span class="pmeta">${meta}</span>` : ''}
@@ -847,37 +871,65 @@
             </div></td></tr>`;
           };
           if (isLockedFor(p)) {
-            return `<tbody class="grp">${personRow(false, false)}<tr><td colspan="${slotCount() + 2}" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedByEmail)}</b> · <button type="button" class="hide-link" data-hide-person="${p.id}" title="Hide ${esc(p.name)} from my list (nothing is deleted)">Hide from my list</button></div></td></tr></tbody>`;
+            return `<tbody class="grp">${personRow(false, false)}<tr><td colspan="${slotCount() + 1}" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedByEmail)}</b> · <button type="button" class="hide-link" data-hide-person="${p.id}" title="Hide ${esc(p.name)} from my list (nothing is deleted)">Hide from my list</button></div></td></tr></tbody>`;
           }
-          const addRow = `<tr class="add-row hidden"><td colspan="${slotCount() + 2}"><div class="sticky-in">
+          const addRow = `<tr class="add-row hidden"><td colspan="${slotCount() + 1}"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
                 <input type="text" name="mpt-gift-item" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-1p-ignore data-lpignore="true" />
                 <button class="icon-btn primary" type="submit">Add</button>
               </form></div></td></tr>`;
           if (!p.gifts.length) {
-            return `<tbody class="grp">${personRow(true)}<tr><td colspan="${slotCount() + 2}" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
+            return `<tbody class="grp">${personRow(true)}<tr><td colspan="${slotCount() + 1}" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button></div></td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div></td>
               ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
-              <td class="ctr st-end"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
-        }).join(`<tbody class="gap" aria-hidden="true"><tr><td colspan="${slotCount() + 2}"></td></tr></tbody>`);
+        }).join(`<tbody class="gap" aria-hidden="true"><tr><td colspan="${slotCount() + 1}"></td></tr></tbody>`);
         return `<div class="table-wrap"><table class="gift-table">
-          <colgroup><col class="c-item">${'<col class="c-dot">'.repeat(slotCount())}<col class="c-rm"></colgroup>
-          <thead><tr><th class="add-th" colspan="${slotCount() + 2}"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
+          <colgroup><col class="c-item">${'<col class="c-dot">'.repeat(slotCount())}</colgroup>
+          <thead><tr><th class="add-th" colspan="${slotCount() + 1}"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
           ${body}</table></div>`;
       }
 
-      function setStage(pid, gid, st) {
+      function setStage(pid, gid, st, quiet) {
         const g = find(pid).gifts.find((x) => x.id === gid);
         const prev = g.stage;
         if (prev === st) return;
         g.stage = st;
         sync(async () => { await ready(g); return sbClient.from('gifts').update({ stage: STAGE_KEYS[st] }).eq('id', g.dbId); },
           () => { g.stage = prev; }, "Couldn't save the status");
+        if (!quiet) toastUndo(`${g.name}: ${STAGES[st]}`, () => {
+          if (!find(pid) || !find(pid).gifts.includes(g)) throw new Error('gone');
+          setStage(pid, gid, prev, true); render();
+        });
+      }
+
+      // Take a present off the list (and out of the database). Used by Delete and by undoing an Add.
+      function removeGift(p, g, failText) {
+        const i = p.gifts.indexOf(g); if (i < 0) return i;
+        p.gifts.splice(i, 1); render();
+        sync(async () => { await ready(g); return sbClient.from('gifts').delete().eq('id', g.dbId); },
+          () => { p.gifts.splice(Math.min(i, p.gifts.length), 0, g); }, failText || "Couldn't delete the gift");
+        return i;
+      }
+      // Put a deleted present back where it was (a new database row with the same details).
+      function restoreGift(p, gone, index) {
+        p.gifts.splice(Math.min(index, p.gifts.length), 0, gone); render();
+        gone.pending = sync(async () => {
+          await ready(p);
+          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR }).select().single();
+        }, () => { p.gifts = p.gifts.filter((x) => x !== gone); }, "Couldn't restore the present").then((res) => {
+          if (res && res.data) { gone.dbId = res.data.id; localIds.set(res.data.id, gone.id); }
+        });
+      }
+      function renameGift(gift, name, quiet) {
+        const prev = gift.name; gift.name = name;
+        sync(async () => { await ready(gift); return sbClient.from('gifts').update({ name }).eq('id', gift.dbId); },
+          () => { gift.name = prev; }, "Couldn't rename the gift");
+        if (!quiet) toastUndo(`Renamed to ${name}`, () => { renameGift(gift, prev, true); render(); });
       }
 
       /* ── Slider behaviour ──
@@ -940,9 +992,7 @@
           if (done) return; done = true;
           const name = titleCase(input.value);
           if (save && name && name !== gift.name) {
-            const prev = gift.name; gift.name = name; toast('Name updated');
-            sync(async () => { await ready(gift); return sbClient.from('gifts').update({ name }).eq('id', gift.dbId); },
-              () => { gift.name = prev; }, "Couldn't rename the gift");
+            renameGift(gift, name);
           }
           render();
         };
@@ -953,17 +1003,37 @@
         input.addEventListener('blur', () => finish(true));
       }
 
-      function toast(msg, ms = 1700) {
+      /* Toasts. Every change shows one with an Undo; tapping the toast (or Undo) reverses it, like the shopping list. */
+      let toastTimer = null;
+      function showToast(msg, undo, ms) {
+        clearTimeout(toastTimer);
         document.querySelectorAll('.toast').forEach((x) => x.remove());
-        const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-        document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+        const t = document.createElement('div'); t.className = 'toast' + (undo ? ' has-undo' : ''); t.setAttribute('role', 'status');
+        const text = document.createElement('span'); text.textContent = msg; t.appendChild(text);
+        if (undo) {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'undo-btn'; b.textContent = 'Undo'; t.appendChild(b);
+          t.addEventListener('click', () => {
+            clearTimeout(toastTimer); t.remove();
+            try { undo(); showToast('Undone', null, 1400); } catch (err) { console.warn('Undo failed', err); showToast('Couldn’t undo that', null, 2200); }
+          });
+        }
+        document.body.appendChild(t); toastTimer = setTimeout(() => t.remove(), ms);
       }
+      function toast(msg, ms = 1700) { showToast(msg, null, ms); }
+      function toastUndo(msg, undo, ms = 5000) { showToast(msg, undo, ms); }
 
       el('suggest').addEventListener('click', (e) => {
         if (e.target.closest('[data-suggest-toggle]')) { suggestOpen = !suggestOpen; render(); return; }
-        if (e.target.closest('[data-suggest-hide]')) { dismissCurrentBirthdays(); render(); toast('Hidden. It comes back when a new birthday is coming up.', 2800); return; }
+        if (e.target.closest('[data-suggest-hide]')) {
+          const added = dismissCurrentBirthdays(); render();
+          toastUndo('Birthdays hidden. They come back when a new birthday is coming up.', () => {
+            const keys = loadDismissed(); added.forEach((k) => keys.delete(k));
+            try { localStorage.setItem(DISMISS_KEY, JSON.stringify([...keys])); } catch (err) {}
+            render();
+          }, 6000); return;
+        }
         const b = e.target.closest('[data-suggest]'); if (!b) return;
-        const p = find(b.dataset.suggest); showPeople([p]); toast(`${p.name} added`);
+        const p = find(b.dataset.suggest); showPeopleUndoable([p], `${p.name} added`);
       });
 
       el('filters').addEventListener('click', (e) => {
@@ -980,8 +1050,12 @@
           const p = find(hp.dataset.hidePerson);
           const prev = p.offFor || [];
           p.offFor = [...new Set([...prev, me.id])];
-          render(); toast(`${p.name} hidden. Add them back from Recipients.`, 2600);
-          updateRecipient(p, { hidden_from: p.offFor }, () => { p.offFor = prev; }, "Couldn't hide them"); return;
+          render();
+          updateRecipient(p, { hidden_from: p.offFor }, () => { p.offFor = prev; }, "Couldn't hide them");
+          toastUndo(`${p.name} hidden. Add them back from Recipients.`, () => {
+            const cur = p.offFor; p.offFor = prev; render(); refreshOpenSheets();
+            updateRecipient(p, { hidden_from: p.offFor }, () => { p.offFor = cur; }, "Couldn't undo that");
+          }, 6000); return;
         }
         const h = e.target.closest('[data-help]');
         if (h) { const k = Number(h.dataset.help); toast(`${STAGES[k]}: ${STAGE_HELP[k]}`, 3500); return; }
@@ -1000,10 +1074,12 @@
           setStage(pid, gid, st);
         } else if (t.dataset.delGift) {
           const [pid, gid] = t.dataset.delGift.split(':').map(Number);
-          const p = find(pid), i = p.gifts.findIndex((g) => g.id === gid), gone = p.gifts[i];
-          p.gifts = p.gifts.filter((g) => g.id !== gid);
-          sync(async () => { await ready(gone); return sbClient.from('gifts').delete().eq('id', gone.dbId); },
-            () => { p.gifts.splice(Math.min(i, p.gifts.length), 0, gone); }, "Couldn't delete the gift");
+          const p = find(pid), gone = p.gifts.find((g) => g.id === gid);
+          confirmBox(`Delete “${gone.name}”?`, `This removes the present for ${p.name}.`, 'Delete', () => {
+            const i = removeGift(p, gone);
+            if (i >= 0) toastUndo(`Deleted ${gone.name}`, () => restoreGift(p, gone, i));
+          });
+          return;
         } else if (t.dataset.remove) {
           const p = find(t.dataset.remove);
           if (!isOwner(p)) { toast(`Only ${p.addedByEmail || 'the person who added them'} can remove ${p.name} for everyone. Use Hide from my list.`, 3200); return; }
@@ -1013,13 +1089,15 @@
               : `This takes ${p.name} off the screen. They stay in your Recipients list.`,
             'Remove', () => {
               const prevGifts = p.gifts;
-              p.onScreen = false; p.gifts = []; render(); toast(`${p.name} removed`);
+              p.onScreen = false; p.gifts = []; render();
               sync(async () => {                       // this year's gifts go; earlier years' stay in the table, hidden
                 await ready(p);
                 const d = await sbClient.from('gifts').delete().eq('recipient_id', p.dbId).eq('for_year', THIS_YEAR);
                 if (d.error) return d;
                 return sbClient.from('recipients').update({ on_screen: false }).eq('id', p.dbId);
               }, () => { p.onScreen = true; p.gifts = prevGifts; }, "Couldn't remove them");
+              const before = [{ p, onScreen: true, onScreenAt: p.onScreenAt, offFor: p.offFor }];
+              toastUndo(`${p.name} removed`, () => restoreRecipients(before));
             });
           return;
         }
@@ -1043,6 +1121,7 @@
           if (res && res.data) { g.dbId = res.data.id; localIds.set(res.data.id, g.id); }
         });
         render();
+        toastUndo(`Added ${name}`, () => { removeGift(p, g, "Couldn't undo that"); });
         const again = document.querySelector(`[data-add-gift="${p.id}"]`);
         (again.closest('.add-row') || again).classList.remove('hidden'); again.querySelector('input[type="text"]').focus();
       });
@@ -1084,7 +1163,7 @@
       const openAddRecipient = () => { renderAddList(); open('modal-add'); };
       el('add-list').addEventListener('click', (e) => {
         const b = e.target.closest('[data-pick]'); if (!b) return;
-        const p = find(b.dataset.pick); showPeople([p]); close('modal-add'); toast(`${p.name} added`);
+        const p = find(b.dataset.pick); showPeopleUndoable([p], `${p.name} added`); close('modal-add');
       });
       el('btn-add-xmas').addEventListener('click', addAllXmas);
       el('btn-new-from-add').addEventListener('click', () => { close('modal-add'); openForm(null, true); });
@@ -1107,17 +1186,29 @@
           </li>`;
         }).join('');
       }
+      function setHidden(p, value, quiet) {
+        const prev = p.hidden; p.hidden = value; renderDb(); render();
+        updateRecipient(p, { hidden: p.hidden }, () => { p.hidden = prev; }, "Couldn't change who can see their presents");
+        if (!quiet) toastUndo(value ? `Only you can see ${p.name}'s presents` : `${p.name}'s presents are visible to everyone`, () => setHidden(p, prev, true));
+      }
+      function setXmas(p, value, quiet) {
+        const prev = p.xmas; p.xmas = value; renderDb(); render();
+        updateRecipient(p, { christmas: p.xmas }, () => { p.xmas = prev; }, "Couldn't save that");
+        if (!quiet) toastUndo(value ? `${p.name}: Christmas present each year` : `${p.name}: no Christmas present`, () => setXmas(p, prev, true));
+      }
       el('btn-people').addEventListener('click', () => { renderDb(); open('modal-db'); });
       el('btn-new-person').addEventListener('click', () => { close('modal-db'); openForm(null, false); });
       // Birthday editor opened from the Recipients list
       let bdayEditing = null;
       el('bd-mount').innerHTML = bdayPickerHtml();
       el('f-bday').innerHTML = bdayPickerHtml();
-      const saveBirthday = (value) => {
-        const p = bdayEditing, prev = p.birthday;
-        p.birthday = value; close('modal-bday'); render(); renderDb(); toast(value ? 'Birthday saved' : 'Birthday cleared');
+      function setBirthday(p, value, quiet) {
+        const prev = p.birthday;
+        p.birthday = value; render(); renderDb();
         updateRecipient(p, birthdayToRow(value), () => { p.birthday = prev; }, "Couldn't save the birthday");
-      };
+        if (!quiet) toastUndo(value ? 'Birthday saved' : 'Birthday cleared', () => setBirthday(p, prev, true));
+      }
+      const saveBirthday = (value) => { close('modal-bday'); setBirthday(bdayEditing, value); };
       el('bd-save').addEventListener('click', () => { const r = readBdayPicker(el('bd-mount')); if (!r.error) saveBirthday(r.value); });
       el('bd-clear').addEventListener('click', () => saveBirthday(''));
       el('db-list').addEventListener('click', (e) => {
@@ -1125,28 +1216,48 @@
         if (be) { bdayEditing = find(be.dataset.bdayEdit); el('bd-title').textContent = `Birthday for ${bdayEditing.name}`; setBdayPicker(el('bd-mount'), bdayEditing.birthday); open('modal-bday'); return; }
         const lk = e.target.closest('[data-dblock]'), del = e.target.closest('[data-dbdel]'), xm = e.target.closest('[data-xmas]');
         if (lk) {
-          const p = find(lk.dataset.dblock), prev = p.hidden;
-          p.hidden = !p.hidden; renderDb(); render(); toast(p.hidden ? `Only you can see ${p.name}'s presents` : `${p.name}'s presents are visible to everyone`);
-          updateRecipient(p, { hidden: p.hidden }, () => { p.hidden = prev; }, "Couldn't change who can see their presents"); return;
+          const p = find(lk.dataset.dblock);
+          setHidden(p, !p.hidden); return;
         }
         if (xm) {
-          const p = find(xm.dataset.xmas), prev = p.xmas;
-          p.xmas = !p.xmas; renderDb(); render();
-          updateRecipient(p, { christmas: p.xmas }, () => { p.xmas = prev; }, "Couldn't save that"); return;
+          const p = find(xm.dataset.xmas);
+          setXmas(p, !p.xmas); return;
         }
         if (del && !del.disabled) {
           const p = find(del.dataset.dbdel);
           close('modal-db');
           confirmBox(`Delete ${p.name}?`,
             `This permanently deletes ${p.name} from your Recipients list${p.gifts.length ? ` and removes their ${p.gifts.length} gift${p.gifts.length === 1 ? '' : 's'}` : ''}.`,
-            'Delete', () => {
+            'Delete', async () => {
               const i = people.indexOf(p);
-              people.splice(i, 1); render(); renderDb(); open('modal-db'); toast(`${p.name} deleted`);
-              sync(async () => { await ready(p); return sbClient.from('recipients').delete().eq('id', p.dbId); },
+              people.splice(i, 1); render(); renderDb(); open('modal-db');
+              let saved = [];                                    // every present, all years, so Undo can bring them back
+              try { await ready(p); const r = await sbClient.from('gifts').select('*').eq('recipient_id', p.dbId); saved = r.data || []; } catch (err) {}
+              const res = await sync(async () => sbClient.from('recipients').delete().eq('id', p.dbId),
                 () => { people.splice(Math.min(i, people.length), 0, p); }, "Couldn't delete them");
+              if (res) toastUndo(`${p.name} deleted`, () => undeleteRecipient(p, saved, i), 7000);
             });
         }
       });
+
+      // Bring a deleted recipient back (a new row, with all their presents from every year).
+      function undeleteRecipient(p, saved, index) {
+        people.splice(Math.min(index, people.length), 0, p); render(); renderDb();
+        p.pending = sync(async () => {
+          const r = await sbClient.from('recipients').insert({
+            name: p.name, ...birthdayToRow(p.birthday), christmas: p.xmas, hidden: p.hidden, on_screen: p.onScreen,
+            on_screen_at: p.onScreenAt ? new Date(p.onScreenAt).toISOString() : null, hidden_from: p.offFor || [],
+          }).select().single();
+          if (r.error) return r;
+          p.dbId = r.data.id; localIds.set(r.data.id, p.id); p.addedBy = r.data.added_by; p.addedByEmail = r.data.added_by_email || me.email;
+          if (saved.length) {
+            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, created_at: x.created_at })));
+            if (g.error) return g;
+          }
+          scheduleRefresh(600);
+          return r;
+        }, () => { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); }, "Couldn't restore them", `${p.name} is already in your Recipients list`);
+      }
 
       /* Add / edit person form */
       let editing = null, addToScreen = false;
@@ -1186,7 +1297,17 @@
             if (res && res.data) { p.dbId = res.data.id; p.addedBy = res.data.added_by; p.addedByEmail = res.data.added_by_email || me.email; localIds.set(res.data.id, p.id); }
           });
         }
-        close('modal-form'); render(); toast(editing ? 'Saved' : `${name} added`);
+        close('modal-form'); render();
+        if (editing) toast('Saved');
+        else {
+          const added = people[people.length - 1];
+          toastUndo(`${name} added`, () => {
+            const k = people.indexOf(added); if (k < 0) throw new Error('gone');
+            people.splice(k, 1); render(); renderDb();
+            sync(async () => { await ready(added); return sbClient.from('recipients').delete().eq('id', added.dbId); },
+              () => { people.splice(Math.min(k, people.length), 0, added); }, "Couldn't undo that");
+          });
+        }
         if (!addToScreen) { renderDb(); open('modal-db'); }
       });
 
