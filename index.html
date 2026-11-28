@@ -109,14 +109,13 @@
       .gift-table tr.person-row td { border-top: 0 !important; border-left: 4px solid var(--brand); }
       .gift-table tr.person-row + tr td { border-top: 1px solid var(--border); }
       .person-line { display: flex; align-items: center; gap: 10px; }
-      .person-line .pname { flex: 0 1 auto; }
-      .add-inline { border: 0; background: var(--brand); color: #fff; border-radius: 8px; padding: 6px 10px; min-height: 30px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); flex-shrink: 0; }
+      .person-line .pname { flex: 0 0 72px; width: 72px; min-width: 0; font-size: 0.95rem; line-height: 1.15; overflow-wrap: anywhere; }
+      .person-line .add-spacer { flex: 0 0 62px; width: 62px; }
+      .person-line .pmeta { flex: 1 1 0; min-width: 0; color: var(--muted); font-size: 0.7rem; font-weight: 500; line-height: 1.35; }
+      .add-inline { min-width: 62px; border: 0; background: var(--brand); color: #fff; border-radius: 8px; padding: 6px 10px; min-height: 30px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); flex-shrink: 0; }
       .add-inline:active { transform: scale(0.97); }
       .rm-x { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
       .rm-x:hover { background: var(--surface); color: var(--danger); }
-      .pname { min-width: 0; display: flex; flex-direction: column; }
-      .pname b { font-size: 0.95rem; overflow-wrap: anywhere; }
-      .pname small { color: var(--muted); font-size: 0.7rem; font-weight: 500; }
       .gift-table td.empty-row { padding-left: 10px; }
       .gift-table td.locked-cell { padding-left: 10px; }
       .name-actions button { white-space: nowrap; border: 0; background: none; padding: 0; font-size: 0.72rem; font-weight: 600; cursor: pointer; color: var(--brand); }
@@ -615,11 +614,16 @@
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
-          const personRow = (actions, canHide) => `<tr class="person-row"><td colspan="7"><div class="person-line sticky-in">
-              <span class="pname"><b>${esc(p.name)}</b>${bday || lockNote ? `<small>${[bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ')}</small>` : ''}</span>
+          const personRow = (actions, canHide) => {
+            const meta = [bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ');
+            return `<tr class="person-row"><td colspan="7"><div class="person-line sticky-in">
+              <b class="pname">${esc(p.name)}</b>
+              ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}">＋ Gift</button>` : '<span class="add-spacer"></span>'}
+              ${meta ? `<span class="pmeta">${meta}</span>` : ''}
               ${canHide ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list">✕</button>` : ''}
-              ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}">＋ Gift</button><button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
+              ${actions ? `<button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
             </div></td></tr>`;
+          };
           if (isLockedFor(p)) {
             return `<tbody class="grp">${personRow(false, true)}<tr><td colspan="7" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></div></td></tr></tbody>`;
           }
