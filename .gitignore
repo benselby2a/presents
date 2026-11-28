@@ -1,0 +1,4 @@
+# Personal data stays local: bulk-load / seed SQL is never committed
+supabase/local/
+*.local.sql
+*seed*.sql
