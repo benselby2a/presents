@@ -105,10 +105,10 @@
       .remove-x:hover { background: var(--surface-raised); color: var(--danger); }
       .gifts { margin-top: 10px; }
       .gift { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-      .gift-row { display: flex; align-items: flex-start; gap: 10px; }
-      .gift-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-self: stretch; justify-content: space-between; }
-      .gift-name { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
-      .gift-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .gift-row { display: flex; flex-direction: column; gap: 8px; }
+      .gift-info { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+      .gift-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+      .gift-foot { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
       .online { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--muted); cursor: pointer; }
       .online input { width: 18px; height: 18px; margin: 0; border: 2px solid var(--muted); border-radius: 5px; background: var(--surface); display: grid; place-content: center; cursor: pointer; }
       .online input:checked { background: var(--brand); border-color: var(--brand); }
@@ -116,7 +116,7 @@
       .gift-add .online { padding: 0 4px; white-space: nowrap; }
       .gift.done .gift-name { color: var(--muted); }
       .del { border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 2px 4px; }
-      .stepper { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; width: 168px; flex-shrink: 0; }
+      .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
       .step { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 7px 2px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
       .step.on.s0 { background: var(--s-research-bg); color: var(--s-research); border-color: var(--s-research); }
       .step.on.s1 { background: var(--s-ordered-bg);  color: var(--s-ordered);  border-color: var(--s-ordered); }
