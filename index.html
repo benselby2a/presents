@@ -114,6 +114,12 @@
       .online input:checked { background: var(--brand); border-color: var(--brand); }
       .online input:checked::after { content: '✓'; color: #fff; font-size: 0.7rem; line-height: 1; }
       .gift-add .online { padding: 0 4px; white-space: nowrap; }
+      .gift-add input[type="text"] { flex: 1; min-width: 0; }
+      @media (max-width: 380px) {
+        .gift-add { flex-wrap: wrap; }
+        .gift-add input[type="text"] { flex: 1 1 100%; }
+        .gift-add .online { flex: 1; }
+      }
       .gift.done .gift-name { color: var(--muted); }
       .del { border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 2px 4px; }
       .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
@@ -125,7 +131,6 @@
       .step.past { color: var(--text); }
       .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
       .gift-add { display: flex; gap: 8px; margin-top: 8px; }
-      .gift-add input { flex: 1; }
 
       input[type="text"], input[type="date"] {
         width: 100%; padding: 10px; min-height: 44px; border: 1px solid var(--border); border-radius: 10px;
