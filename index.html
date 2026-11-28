@@ -103,7 +103,7 @@
       .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
 .sticky-in { position: sticky; left: 10px; width: calc(var(--vis, 100%) - 20px); box-sizing: border-box; }
       .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
-      .gift-table td.ctr .step { width: 50px; min-height: 32px; padding: 3px 1px; font-size: 0.62rem; line-height: 1.12; border-radius: 7px; }
+      .gift-table td.ctr .step { width: 62px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
       /* clear space between people so each "＋ Gift" belongs to the person ABOVE its gifts */
       .gift-table tbody.gap td { height: 18px; padding: 0; background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
       .gift-table tr.person-row td { border-top: 0 !important; border-left: 4px solid var(--brand); }
@@ -125,8 +125,8 @@
       .name-actions button.add:active { transform: scale(0.97); }
       .name-actions button.rm { color: var(--muted); font-weight: 500; }
       .name-actions button.rm:hover { color: var(--danger); text-decoration: underline; }
-      .gift-table { min-width: 490px; }
-      .c-item { width: 177px; } .c-dot { width: 56px; } .c-rm { width: 30px; }
+      .gift-table { min-width: 540px; }
+      .c-item { width: 177px; } .c-dot { width: 68px; } .c-rm { width: 30px; }
       th[data-help] { cursor: help; }
       .toast { max-width: 86vw; text-align: center; border-radius: 14px; }
       .gift-table td.item-cell { overflow-wrap: break-word; font-weight: 600; }
@@ -634,7 +634,7 @@
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
               <td class="item-cell">${esc(g.name)}${g.stage === GIVEN ? `<small class="given-note">${givenNote(g)} <button type="button" class="clear-link" data-del-gift="${p.id}:${g.id}">Clear now</button></small>` : ''}</td>
-              ${STAGES.map((st, k) => `<td class="ctr c${k}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${k < g.stage ? '✓ ' : ''}${st}</button></td>`).join('')}
+              ${STAGES.map((st, k) => `<td class="ctr c${k}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${st}</button></td>`).join('')}
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
