@@ -111,18 +111,18 @@
       .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
 .sticky-in { position: sticky; left: 10px; width: calc(var(--vis, 100%) - 20px); box-sizing: border-box; }
       .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
-      .gift-table td.ctr .step { width: 62px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
+      .gift-table td.ctr .step { width: 58px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
       /* clear space between people so each "＋ Gift" belongs to the person ABOVE its gifts */
       .gift-table tbody.gap td { height: 16px; padding: 0; background: var(--bg); border: 0; }
       .gift-table tr.person-row td { border-top: 0 !important; box-shadow: inset 4px 0 0 var(--brand); padding-left: 14px !important; }
       .gift-table tr.person-row + tr td { border-top: 1px solid var(--border); }
-      .person-line { display: flex; align-items: center; gap: 6px; }
-      .person-line .pname { flex: 0 0 50px; width: 50px; min-width: 0; font-size: 0.95rem; line-height: 1.15; overflow-wrap: anywhere; }
-      .person-line .add-spacer { flex: 0 0 62px; width: 62px; }
-      .person-line .pmeta { margin-left: 8px; flex: 1 1 0; min-width: 0; color: var(--muted); font-size: 0.7rem; font-weight: 500; line-height: 1.35; }
+      .person-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding-right: 34px; min-height: 30px; }
+      .person-line .pname { flex: 0 1 auto; min-width: 0; font-size: 0.95rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .person-line .add-spacer { display: none; }
+      .person-line .pmeta { margin-left: 8px; flex: 0 1 auto; min-width: 0; color: var(--muted); font-size: 0.7rem; font-weight: 500; line-height: 1.35; }
       .add-inline { min-width: 62px; border: 0; background: var(--brand); color: #fff; border-radius: 8px; padding: 6px 10px; min-height: 30px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); flex-shrink: 0; }
       .add-inline:active { transform: scale(0.97); }
-      .rm-x { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
+      .rm-x { position: absolute; right: 0; top: 50%; margin-top: -14px; border: 0; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
       .rm-x:hover { background: var(--surface); color: var(--danger); }
       .gift-table td.empty-row { padding-left: 10px; }
       .gift-table td.locked-cell { padding-left: 10px; }
@@ -229,7 +229,20 @@
       .step:active { transform: scale(0.95); }
       .step.s0 { --c: var(--s-research); } .step.s1 { --c: var(--s-ordered); } .step.s2 { --c: var(--s-arrived); }
       .step.s3 { --c: var(--s-wrapped); }
-      .step.past { opacity: 0.7; }
+      .step.past { color: color-mix(in srgb, var(--c) 60%, var(--surface)); border-color: color-mix(in srgb, var(--c) 28%, var(--surface)); }
+      /* Slider track running through the four buttons; the chosen button is the draggable thumb */
+      .gift-table td.st { position: relative; }
+      .gift-table td.st::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--border); }
+      .gift-table td.st-first::before { left: 50%; }
+      .gift-table td.st-last::before { right: 50%; }
+      .gift-table td.st.fill::before { background: var(--sel, var(--brand)); }
+      .gift-table td.st.cur::before { background: linear-gradient(90deg, var(--sel, var(--brand)) 50%, var(--border) 50%); }
+      .gift-table td.st-first.cur::before { background: var(--border); }
+      .gift-table td.st-last.cur::before { background: var(--sel, var(--brand)); }
+      .gift-table td.st .step { position: relative; z-index: 1; }
+      .step.on { touch-action: none; cursor: grab; }
+      .step.dragging { cursor: grabbing; transform: scale(1.08); box-shadow: 0 3px 8px rgb(0 0 0 / 0.35); }
+      .gift-table tr.dragging-row { user-select: none; -webkit-user-select: none; }
       .step.on { background: var(--c); border-color: var(--c); color: #fff; opacity: 1; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
       [data-theme="dark"] .step.on { color: #111827; }
       .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
@@ -429,6 +442,7 @@
 
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
+      const STAGE_VARS = ['--s-research', '--s-ordered', '--s-arrived', '--s-wrapped'];
       const STAGE_HELP = [
         'Still deciding what to get. Ideas and price checking.',
         'Bought or ordered, waiting for it to arrive.',
@@ -626,12 +640,15 @@
         box.classList.toggle('collapsed', !suggestOpen);
 
         const shown = people.filter(isShown).sort(byName);
+        const wrap = document.querySelector('.table-wrap');
+        const scrollLeft = wrap ? wrap.scrollLeft : 0;                  // keep the sideways scroll position when the table redraws
         el('people').innerHTML = tableHtml(shown);
+        const wrapNow = document.querySelector('.table-wrap'); if (wrapNow) wrapNow.scrollLeft = scrollLeft;
         setVisibleWidth();
       }
       function setVisibleWidth() {
         const w = document.querySelector('.table-wrap');
-        if (w) el('people').style.setProperty('--vis', w.clientWidth + 'px');
+        if (w && w.clientWidth > 0) el('people').style.setProperty('--vis', w.clientWidth + 'px');    // 0 while the app is hidden behind sign-in
       }
       window.addEventListener('resize', setVisibleWidth);
 
@@ -663,9 +680,9 @@
             return `<tbody class="grp">${personRow(true)}<tr><td colspan="6" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
-            <tr class="${g.stage >= 3 ? 'done' : ''}">
+            <tr class="${g.stage >= 3 ? 'done' : ''}" style="--sel: var(${STAGE_VARS[g.stage]})">
               <td class="item-cell">${esc(g.name)}</td>
-              ${STAGES.map((st, k) => `<td class="ctr c${k}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${st}</button></td>`).join('')}
+              ${STAGES.map((st, k) => `<td class="ctr st ${k === 0 ? 'st-first' : ''} ${k === STAGES.length - 1 ? 'st-last' : ''} ${k < g.stage ? 'fill' : k === g.stage ? 'cur' : ''}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`).join('')}
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -680,6 +697,52 @@
         const g = find(pid).gifts.find((x) => x.id === gid);
         g.stage = st;
       }
+
+      /* ── Slider behaviour ──
+         Tap any status to jump straight to it. Or press the highlighted status and drag it left/right
+         (mouse or finger); it snaps to the nearest status and is saved when you let go. Only the
+         highlighted button captures touch, so the rest of the table can still be scrolled sideways. */
+      let lastDragEnd = 0;
+      function previewStage(row, idx) {
+        row.querySelectorAll('.step').forEach((b, k) => {
+          b.classList.toggle('on', k === idx); b.classList.toggle('past', k < idx); b.setAttribute('aria-pressed', String(k === idx));
+        });
+        row.querySelectorAll('td.st').forEach((td, k) => { td.classList.toggle('fill', k < idx); td.classList.toggle('cur', k === idx); });
+        row.style.setProperty('--sel', `var(${STAGE_VARS[idx]})`);
+      }
+      el('people').addEventListener('click', (e) => {            // a drag ends with a click on the thumb: ignore it
+        if (performance.now() - lastDragEnd < 350) { e.stopPropagation(); e.preventDefault(); }
+      }, true);
+      el('people').addEventListener('pointerdown', (e) => {
+        const thumb = e.target.closest('.step.on');
+        if (!thumb || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if (e.pointerType === 'mouse') e.preventDefault();                  // no text selection while dragging
+        const row = thumb.closest('tr');
+        const btns = [...row.querySelectorAll('.step')];
+        const centres = btns.map((b) => { const r = b.getBoundingClientRect(); return r.left + r.width / 2; });
+        const [pid, gid, start] = thumb.dataset.stage.split(':').map(Number);
+        let idx = start, moved = false;
+        const startX = e.clientX;
+        try { thumb.setPointerCapture(e.pointerId); } catch (err) {}
+        const onMove = (ev) => {
+          if (!moved) { if (Math.abs(ev.clientX - startX) < 6) return; moved = true; thumb.classList.add('dragging'); row.classList.add('dragging-row'); }
+          let best = 0;
+          centres.forEach((c, i) => { if (Math.abs(ev.clientX - c) < Math.abs(ev.clientX - centres[best])) best = i; });
+          if (best !== idx) { idx = best; previewStage(row, idx); }
+        };
+        const end = () => {
+          thumb.removeEventListener('pointermove', onMove);
+          thumb.removeEventListener('pointerup', end);
+          thumb.removeEventListener('pointercancel', end);
+          if (!moved) return;                                     // plain tap: the normal click handler deals with it
+          lastDragEnd = performance.now();
+          if (idx !== start) setStage(pid, gid, idx);
+          render();
+        };
+        thumb.addEventListener('pointermove', onMove);
+        thumb.addEventListener('pointerup', end);
+        thumb.addEventListener('pointercancel', end);
+      });
 
       function toast(msg, ms = 1700) {
         document.querySelectorAll('.toast').forEach((x) => x.remove());
@@ -886,6 +949,7 @@
       function showApp(show) {
         el('app-shell').classList.toggle('hidden', !show);
         el('auth-gate').classList.toggle('hidden', show);
+        if (show) setVisibleWidth();                       // the first render happens while hidden, so measure again now
       }
       // Use the signed-in user's real email as "you" (the sample data was added by a placeholder address).
       function applyIdentity(email) {
