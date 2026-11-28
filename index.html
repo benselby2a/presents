@@ -32,15 +32,25 @@
           if (e.data && e.data.type === 'theme') applyTheme(e.data.value);
         });
       }
+      // The hub keeps a manual choice for 24h in localStorage; the hub and this app share an origin, so read it
+      // directly to start in the right theme before the hub's postMessage arrives.
+      function hubSavedTheme() {
+        try {
+          var v = localStorage.getItem('hub-theme'), at = Number(localStorage.getItem('hub-theme-at'));
+          if (v && at && Date.now() - at < 24 * 60 * 60 * 1000) return v;
+        } catch (e) {}
+        return null;
+      }
       var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
       if (systemDark) {
-        applyTheme(systemDark.matches ? 'dark' : 'light');
+        applyTheme((inHub && hubSavedTheme()) || (systemDark.matches ? 'dark' : 'light'));
         // Standalone only: keep following the device. In the hub, the hub's messages win.
         var onSystemChange = function (e) { if (!inHub) applyTheme(e.matches ? 'dark' : 'light'); };
         if (systemDark.addEventListener) systemDark.addEventListener('change', onSystemChange);
         else if (systemDark.addListener) systemDark.addListener(onSystemChange);
       }
     </script>
+    <script src="./vendor/supabase.js"></script>
     <style>
       :root {
         --bg: #eef3fb;
@@ -139,6 +149,22 @@
       .gift-table .locked-cell b { color: var(--text); word-break: break-all; }
       .gift-table .del { width: 26px; height: 26px; box-sizing: border-box; padding: 0; display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; }
       .gift-table tr.add-row td { padding: 8px 10px; background: var(--surface-raised); }
+      /* Sign-in gate. In the hub the hub itself handles sign-in, so the gate never shows there. */
+      .auth-gate { display: flex; align-items: center; justify-content: center; min-height: 100dvh; padding: 16px; }
+      .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; max-width: 360px; width: 100%; text-align: center; }
+      .auth-card h1 { margin: 0 0 0.5rem; font-size: 1.5rem; }
+      .auth-card p { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+      .auth-card label { display: block; text-align: left; font-size: 0.85rem; margin-bottom: 0.75rem; }
+      .auth-card input { width: 100%; padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-top: 0.2rem; background: var(--surface-raised); color: var(--text); }
+      .auth-card button[type="submit"] { width: 100%; padding: 0.6rem; margin-top: 0.5rem; background: var(--brand); color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+      .auth-card button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
+      .auth-error { color: var(--danger); font-size: 0.82rem; min-height: 1.1em; margin-top: 0.4rem; }
+      [data-hub] .auth-gate { display: none !important; }
+      [data-hub] .app-shell.hidden { display: block !important; }
+      [data-hub] .signed-in { display: none !important; }
+      .signed-in { text-align: center; color: var(--muted); font-size: 0.74rem; margin: 10px 0 0; }
+      .signed-in b { color: var(--text); font-weight: 600; word-break: break-all; }
+      .signed-in button { border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
       .app-foot { margin-top: 4px; }
       .app-foot .icon-btn { width: 100%; }
       .toolbar { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -277,7 +303,24 @@
     </style>
   </head>
   <body>
-    <div class="app-shell">
+    <div class="auth-gate hidden" id="auth-gate">
+      <div class="auth-card">
+        <h1>🐳🎁 Presents</h1>
+        <p>Sign in to continue.</p>
+        <form id="sign-in-form">
+          <label>Email
+            <input id="sign-in-email" type="email" placeholder="you@example.com" autocomplete="username" required />
+          </label>
+          <label>Password
+            <input id="sign-in-password" type="password" placeholder="Password" autocomplete="current-password" required minlength="6" />
+          </label>
+          <div id="auth-error" class="auth-error" role="alert"></div>
+          <button type="submit" id="sign-in-btn">Sign In</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="app-shell hidden" id="app-shell">
       <header class="topbar">
         <h1>🐳🎁 Presents <span class="app-version">mock-up</span></h1>
       </header>
@@ -295,6 +338,7 @@
 
       <footer class="app-foot">
         <button class="icon-btn" id="btn-people" type="button">👥 Recipients</button>
+        <p class="signed-in hidden" id="signed-in">Signed in as <b id="signed-in-email"></b> · <button type="button" id="sign-out">Sign out</button></p>
       </footer>
     </div>
 
@@ -822,6 +866,71 @@
       new MutationObserver(syncThemeBtn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       syncThemeBtn();
 
+      /* ── Hub wiring: Supabase credentials, sign-in, standalone vs embedded ──────────────
+         Same Supabase project and publishable (anon) key as the hub and the other apps. The hub and
+         this app share an origin, so the session the hub signed in with is picked up automatically
+         from localStorage. Opened on its own, the app shows a sign-in form instead.
+         Data is still the in-memory mock; tables go in the `presents` schema (see supabaseSchema). */
+      const APP_CONFIG = {
+        supabaseUrl: 'https://cnkznpkvwoqxaiywwmhr.supabase.co',
+        supabaseAnonKey: 'sb_publishable_xlNQ_QudJNUlMLjWpr0iJA_YgO87tox',
+        supabaseSchema: 'presents',
+      };
+      let sbClient = null;
+      try {
+        if (window.supabase && window.supabase.createClient) {
+          sbClient = window.supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey, { db: { schema: APP_CONFIG.supabaseSchema } });
+        }
+      } catch (e) { console.warn('Supabase unavailable', e); }
+
+      function showApp(show) {
+        el('app-shell').classList.toggle('hidden', !show);
+        el('auth-gate').classList.toggle('hidden', show);
+      }
+      // Use the signed-in user's real email as "you" (the sample data was added by a placeholder address).
+      function applyIdentity(email) {
+        if (!email) return;
+        const old = USERS.me;
+        if (old !== email) {
+          USERS.me = email;
+          people.forEach((p) => {
+            if (p.addedBy === old) p.addedBy = email;
+            if (p.offFor) p.offFor = p.offFor.map((x) => (x === old ? email : x));
+          });
+          const opt = document.querySelector('#viewer option[value="me"]'); if (opt) opt.textContent = `You (${email})`;
+        }
+        el('signed-in-email').textContent = email;
+        el('signed-in').classList.remove('hidden');
+        render();
+      }
+      function clearIdentity() { el('signed-in').classList.add('hidden'); }
+
+      async function initAuth() {
+        if (!sbClient) { showApp(true); return; }          // library missing: just run as the mock
+        el('sign-in-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = el('sign-in-btn'), err = el('auth-error');
+          err.textContent = ''; btn.disabled = true; btn.textContent = 'Signing in…';
+          const { error } = await sbClient.auth.signInWithPassword({ email: el('sign-in-email').value, password: el('sign-in-password').value });
+          btn.disabled = false; btn.textContent = 'Sign In';
+          if (error) err.textContent = error.message;
+        });
+        el('sign-out').addEventListener('click', () => sbClient.auth.signOut());
+        sbClient.auth.onAuthStateChange((event, session) => {
+          if (session) { showApp(true); applyIdentity(session.user.email); }
+          else if (!inHub) { clearIdentity(); showApp(false); }     // in the hub, the hub handles sign-out
+        });
+        let session = null;
+        try {
+          ({ data: { session } } = await Promise.race([
+            sbClient.auth.getSession(),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000)),
+          ]));
+        } catch (e) { /* slow or offline: fall through */ }
+        if (session) { showApp(true); applyIdentity(session.user.email); }
+        else showApp(inHub);                                          // embedded: show the app; standalone: show sign-in
+      }
+
       el('viewer').addEventListener('change', (e) => {
         viewer = e.target.value; render(); renderDb(); toast(`Viewing as ${viewerEmail()}`);
       });
@@ -830,6 +939,7 @@
       people.forEach((p) => { if (p.onScreen && !p.onScreenAt) p.onScreenAt = Date.now(); });
       hideIdle();
       render();
+      initAuth();
     </script>
   </body>
 </html>
