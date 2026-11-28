@@ -237,7 +237,7 @@
     </div>
 
     <!-- Add / edit a person in the database -->
-    <div class="modal hidden" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="form-title">
+    <div class="modal center hidden" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="form-title">
       <form class="modal-content" id="person-form" autocomplete="off">
         <div class="modal-header">
           <h2 id="form-title">New person</h2>
@@ -591,7 +591,7 @@
         el('f-hidden-help').textContent = canLock
           ? 'Others see their name but not the gifts. Only you can see them.'
           : `Only ${p.addedBy} can change this.`;
-        el('form-submit').textContent = p ? 'Save' : (thenAddToScreen ? 'Save & add to screen' : 'Save to database');
+        el('form-submit').textContent = p ? 'Save' : (thenAddToScreen ? 'Save & add to screen' : 'Save');
         open('modal-form'); el('f-name').focus();
       }
       el('person-form').addEventListener('submit', (e) => {
