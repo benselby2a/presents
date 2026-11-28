@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="MPT" />
-    <title>MPT (mock-up)</title>
+    <title>MPT</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon.svg" />
@@ -97,7 +97,6 @@
       .app-shell { max-width: 860px; margin: 0 auto; padding: 12px 12px 32px; }
       .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
       .topbar h1 { margin: 0; font-size: 1.5rem; }
-      .app-version { font-size: 0.62em; font-weight: 600; color: var(--muted); }
       .table-wrap { background: var(--surface); border: 0; box-shadow: 0 0 0 1px var(--border); border-radius: 16px; overflow-x: auto; overflow-y: hidden; margin: 1px 1px 13px; }
       .gift-table { width: 100%; min-width: 300px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.84rem; }
       .gift-table th { text-align: left; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--border); background: var(--surface-raised); vertical-align: bottom; }
@@ -172,6 +171,10 @@
       .signed-in { text-align: center; color: var(--muted); font-size: 0.74rem; margin: 10px 0 0; }
       .signed-in b { color: var(--text); font-weight: 600; word-break: break-all; }
       .signed-in button { border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+      .db-banner { border: 1px solid var(--border); border-left: 4px solid var(--brand); background: var(--surface); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-size: 0.85rem; line-height: 1.4; display: flex; gap: 10px; align-items: center; }
+      .db-banner .msg { flex: 1; min-width: 0; }
+      .db-banner b { display: block; margin-bottom: 2px; }
+      .db-banner button { border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 0.8rem; cursor: pointer; flex-shrink: 0; }
       .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
       .filters .label { font-size: 0.74rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
       .chip { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; min-height: 34px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
@@ -187,7 +190,6 @@
       .add-recipient { border: 0; border-radius: 8px; background: var(--brand); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 8px 6px; max-width: 100%; min-height: 34px; cursor: pointer; white-space: normal; line-height: 1.2; text-align: center; text-transform: none; letter-spacing: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
       .add-recipient:active { transform: scale(0.97); }
       .icon-btn.outline { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
-      .mock-pill { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
 
       .icon-btn {
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
@@ -237,6 +239,7 @@
       .gift.done .gift-name { color: var(--muted); }
       .del { border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 2px 4px; }
       .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+      .hide-link { border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; white-space: nowrap; }
       .clear-link { display: block; margin-top: 2px; border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; white-space: nowrap; }
       /* Colour-coded status buttons: tinted when not chosen, solid when chosen */
       .step { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: var(--c); border-radius: 8px; font-weight: 700; cursor: pointer; transition: transform 90ms ease; }
@@ -246,23 +249,18 @@
       .step.past, .step.far { color: color-mix(in srgb, var(--c) 38%, var(--surface)); border-color: color-mix(in srgb, var(--c) 16%, var(--surface)); background: color-mix(in srgb, var(--c) 5%, var(--surface)); font-weight: 600; }
       /* Slider track running through the four buttons; the chosen button is the draggable thumb */
       .gift-table td.st { position: relative; }
-      /* The bar between statuses blends from one status colour to the next. Each cell draws the half-bar either side
-         of its button; the stretch from the current status to the next is stronger, everything else is faint. */
-      .gift-table td.st::before, .gift-table td.st::after { content: ''; position: absolute; top: 50%; height: 5px; margin-top: -2.5px; width: 50%; opacity: 0.3; border-radius: 2px; }
-      .gift-table td.st::before { left: 0;  background: linear-gradient(90deg, color-mix(in srgb, var(--prv, var(--cur)) 50%, var(--cur)), var(--cur)); }
-      .gift-table td.st::after  { right: 0; background: linear-gradient(90deg, var(--cur), color-mix(in srgb, var(--cur) 50%, var(--nxt, var(--cur)))); }
-      .gift-table td.ls::before, .gift-table td.rs::after { opacity: 0.95; }
+      /* The bar between statuses is one flat colour taken from the row (the current status), button to button. */
+      .gift-table td.st::before, .gift-table td.st::after { content: ''; position: absolute; top: 50%; height: 5px; margin-top: -2.5px; width: 50%; border-radius: 2px; background: color-mix(in srgb, var(--rowc, var(--border)) 24%, var(--surface)); }
+      .gift-table td.st::before { left: 0; }
+      .gift-table td.st::after  { right: 0; }
       .gift-table td.st-first::before, .gift-table td.st-last::after { display: none; }
-      .gift-table td.k0 { --cur: var(--s-research); --nxt: var(--s-ordered); }
-      .gift-table td.k1 { --prv: var(--s-research); --cur: var(--s-ordered); --nxt: var(--s-arrived); }
-      .gift-table td.k2 { --prv: var(--s-ordered); --cur: var(--s-arrived); --nxt: var(--s-wrapped); }
-      .gift-table td.k3 { --prv: var(--s-arrived); --cur: var(--s-wrapped); }
       .gift-table td.st .step { position: relative; z-index: 1; }
       .step.on { touch-action: none; cursor: grab; }
-      .step.dragging { cursor: grabbing; transform: scale(1.08); box-shadow: 0 3px 8px rgb(0 0 0 / 0.35); }
+      .step.dragging { cursor: grabbing; transform: scale(1.08); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c), 0 4px 10px rgb(0 0 0 / 0.4); }
       .gift-table tr.dragging-row { user-select: none; -webkit-user-select: none; }
-      .step.on { background: var(--c); border-color: var(--c); color: #fff; opacity: 1; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
-      [data-theme="dark"] .step.on { color: #111827; }
+      /* The chosen status is a raised "thumb": solid fill, darker border and an outer ring (all inside the same 50x32 box) */
+      .step.on { background: var(--c); border: 2px solid color-mix(in srgb, var(--c) 70%, #000); color: #fff; opacity: 1; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c), 0 2px 6px rgb(0 0 0 / 0.3); }
+      [data-theme="dark"] .step.on { color: #111827; border-color: color-mix(in srgb, var(--c) 70%, #fff); }
       .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
       .gift-add { display: flex; gap: 8px; margin-top: 8px; }
 
@@ -312,9 +310,6 @@
       .bday-hint { color: var(--muted); font-size: 0.74rem; font-weight: 500; }
       .bday-btn { width: 112px; min-height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.72rem; font-weight: 600; cursor: pointer; flex-shrink: 0; padding: 0 4px; }
       .bday-btn.empty { color: var(--muted); border-style: dashed; }
-      .viewer-bar { flex-wrap: wrap; display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--muted); margin: -6px 0 12px; padding: 6px 10px; border: 1px dashed var(--border); border-radius: 10px; }
-      .mock-theme { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; min-height: 30px; padding: 2px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; flex-shrink: 0; }
-      .viewer-bar select { flex: 1; min-width: 0; min-height: 30px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.8rem; }
       .lock-note { color: var(--brand); font-weight: 600; white-space: nowrap; }
       .locked { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-raised); border: 1px dashed var(--border); color: var(--muted); font-size: 0.88rem; }
       .locked b { color: var(--text); word-break: break-all; }
@@ -353,16 +348,10 @@
 
     <div class="app-shell hidden" id="app-shell">
       <header class="topbar">
-        <h1>🐳🎁 MPT <span class="app-version">mock-up</span></h1>
+        <h1>🐳🎁 MPT</h1>
       </header>
 
-      <div class="viewer-bar"><span style="white-space:nowrap">Mock-up · view as</span>
-        <select id="viewer" aria-label="Viewing as">
-          <option value="me">You (you@example.com)</option>
-          <option value="partner">Partner (partner@example.com)</option>
-        </select>
-        <button type="button" class="mock-theme" id="mock-theme" aria-label="Toggle dark mode (mock-up only)"></button>
-      </div>
+      <div class="db-banner hidden" id="db-banner" role="status"></div>
 
       <section class="card suggest hidden" id="suggest"></section>
       <div class="filters" id="filters" role="group" aria-label="Filter"></div>
@@ -473,37 +462,15 @@
       const COLOURS = ['#be2f4a', '#0f766e', '#7c3aed', '#b45309', '#1d4ed8', '#047857'];
       const SUGGEST_DAYS = 30;
       let suggestOpen = false;   // birthday suggestions start collapsed
-      let nextId = 100;
-
-      // Mock-up only: the real app uses whoever is signed in to the hub's Supabase auth.
-      const USERS = { me: 'you@example.com', partner: 'partner@example.com' };
-      let viewer = 'me';
-      const viewerEmail = () => USERS[viewer];
-      const isOwner = (p) => p.addedBy === viewerEmail();
+      // Signed-in user (set once a session is known). Ownership checks use the user id; the email is only for display.
+      let me = { id: null, email: '' };
+      const isOwner = (p) => !!me.id && p.addedBy === me.id;
       const isLockedFor = (p) => p.hidden && !isOwner(p);
 
-      // Sample data only. The real app will read/write the shared hub Supabase project.
-      // `onScreen` = this person currently has an upcoming gift and is shown on the main screen.
-      // Birthdays are set relative to today so the suggestion box always has something to show.
-      const isoIn = (days, year) => {        // no year given -> a day/month-only birthday
-        const d = new Date(); d.setDate(d.getDate() + days);
-        return `${year ? year + '-' : ''}${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      };
-      const people = [
-        { id: 1, name: 'Mum',        birthday: '1962-03-14', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
-          { id: 11, name: 'Cashmere scarf', stage: 1 }, { id: 12, name: 'Garden kneeler', stage: 0 } ] },
-        { id: 2, name: 'Dad',        birthday: '1960-09-02', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: true, gifts: [
-          { id: 21, name: 'Walking boots', stage: 2 },
-          { id: 22, name: 'Birthday card', stage: 3 } ] },
-        { id: 3, name: 'Emily',      birthday: '2016-12-20', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
-          { id: 31, name: 'Lego Friends set', stage: 3 }, { id: 32, name: 'Art easel with adjustable legs and paint tray', stage: 2 }, { id: 33, name: 'Book token', stage: 0 } ] },
-        { id: 4, name: 'Gran',       birthday: isoIn(9, new Date().getFullYear() - 80),  xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
-        { id: 5, name: 'Uncle Pete', birthday: isoIn(22, 1971), xmas: false, onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
-        { id: 6, name: 'Sophie',     birthday: '1990-05-30', xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
-        { id: 7, name: 'Neighbour Jo', birthday: '',         xmas: false, onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
-        { id: 8, name: 'Alex',       birthday: '08-11', xmas: true,  onScreen: true,  addedBy: 'partner@example.com', hidden: true, gifts: [
-          { id: 81, name: 'Surprise weekend away', stage: 0 } ] },
-      ];
+      // The in-app list. Filled from presents.recipients / presents.gifts (see the Database section below).
+      // Each person / gift keeps a small local numeric `id` (used in the page's data-attributes) and its real
+      // database uuid in `dbId`.
+      const people = [];
 
       const el = (id) => document.getElementById(id);
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -580,13 +547,156 @@
         return { value: year ? `${year}-${mm}-${dd}` : `${mm}-${dd}` };
       }
       function whenText(days) { return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`; }
-      const colourFor = (p) => COLOURS[p.id % COLOURS.length];
+      const hashStr = (str) => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; };
+      const colourFor = (p) => COLOURS[hashStr(p.dbId || String(p.id)) % COLOURS.length];   // stable between visits
+
+      /* ── Database: presents.recipients + presents.gifts ──────────────────────────────────
+         Reads load everything (small data) and map it into `people`. Writes are optimistic: the screen
+         updates straight away, the write runs, and on failure the change is rolled back with a message.
+         Only this year's gifts are loaded, so last year's presents stay hidden (and kept in the table). */
+      const THIS_YEAR = new Date().getFullYear();
+      const STAGE_KEYS = ['research', 'ordered', 'arrived', 'wrapped'];
+      const dbState = { loaded: false, loading: false, error: null };   // error: { kind: 'setup' | 'network' | 'auth' | 'other', message }
+      const localIds = new Map();
+      let nextLocal = 1, inFlight = 0, refreshQueued = false, refreshTimer = null, rtChannel = null;
+      const localIdFor = (uuid) => { if (!localIds.has(uuid)) localIds.set(uuid, nextLocal++); return localIds.get(uuid); };
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const ready = (o) => (o && o.pending) || Promise.resolve();
+
+      function birthdayFromRow(r) {
+        if (!r.birth_month || !r.birth_day) return '';
+        return r.birth_year ? `${r.birth_year}-${pad2(r.birth_month)}-${pad2(r.birth_day)}` : `${pad2(r.birth_month)}-${pad2(r.birth_day)}`;
+      }
+      function birthdayToRow(b) {
+        const x = parseBirthday(b);
+        return x ? { birth_day: x.d, birth_month: x.m, birth_year: x.y } : { birth_day: null, birth_month: null, birth_year: null };
+      }
+      function personFromRow(r, gifts) {
+        return {
+          id: localIdFor(r.id), dbId: r.id, name: r.name, birthday: birthdayFromRow(r), xmas: !!r.christmas, hidden: !!r.hidden,
+          addedBy: r.added_by, addedByEmail: r.added_by_email || '', onScreen: !!r.on_screen,
+          onScreenAt: r.on_screen_at ? Date.parse(r.on_screen_at) : (r.on_screen ? Date.parse(r.created_at) || Date.now() : null),
+          offFor: Array.isArray(r.hidden_from) ? r.hidden_from : [], gifts,
+        };
+      }
+
+      function classifyError(e) {
+        const code = (e && e.code) || '', msg = (e && e.message) || String(e || '');
+        if (['PGRST106', 'PGRST205', '42P01', '3F000'].includes(code) || /schema must be one of|does not exist|could not find the table|not found in the schema cache/i.test(msg)) {
+          return { kind: 'setup', message: msg };
+        }
+        if (code === '42501' || /permission denied|row-level security/i.test(msg)) return { kind: 'setup', message: msg };
+        if (!navigator.onLine || /failed to fetch|network|load failed|timeout|fetch/i.test(msg)) return { kind: 'network', message: msg };
+        return { kind: 'other', message: msg };
+      }
+      function renderBanner() {
+        const box = el('db-banner'), err = dbState.error;
+        box.classList.toggle('hidden', !err);
+        if (!err) { box.innerHTML = ''; return; }
+        const text = {
+          setup: ['MPT’s database isn’t set up yet', 'Nothing is lost. Your list will appear here once the MPT tables exist (run supabase/schema.sql in Supabase).'],
+          network: ['Can’t reach the database', dbState.loaded ? 'Showing the last list that loaded. Changes can’t be saved until you’re back online.' : 'Your list will load when you’re back online.'],
+          auth: ['You’re not signed in', 'Sign in from the hub to see your list.'],
+          other: ['Something went wrong loading your list', esc(err.message || '')],
+        }[err.kind];
+        box.innerHTML = `<div class="msg"><b>${text[0]}</b>${text[1]}</div><button type="button" data-db-retry>Retry</button>`;
+      }
+      el('db-banner').addEventListener('click', (e) => { if (e.target.closest('[data-db-retry]')) loadAll(); });
+
+      // Don't redraw underneath something the user is in the middle of (a drag, an inline rename, typing a gift).
+      const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people') && document.activeElement.tagName === 'INPUT');
+      function scheduleRefresh(ms) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => loadAll(), ms); }
+
+      async function loadAll() {
+        if (!sbClient || !me.id) return;
+        if (dbState.loading) { refreshQueued = true; return; }
+        if (inFlight > 0 || busyEditing()) { scheduleRefresh(800); return; }
+        dbState.loading = true; if (!dbState.loaded) render();
+        try {
+          const [rec, gifts] = await Promise.all([
+            sbClient.from('recipients').select('*').order('name'),
+            sbClient.from('gifts').select('*').eq('for_year', THIS_YEAR).order('created_at'),
+          ]);
+          if (rec.error) throw rec.error;
+          if (gifts.error) throw gifts.error;
+          if (inFlight > 0 || busyEditing()) { dbState.loading = false; scheduleRefresh(800); return; }   // stale snapshot: try again shortly
+          const byRecipient = new Map();
+          (gifts.data || []).forEach((g) => {
+            const arr = byRecipient.get(g.recipient_id) || [];
+            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)) });
+            byRecipient.set(g.recipient_id, arr);
+          });
+          people.splice(0, people.length, ...(rec.data || []).map((r) => personFromRow(r, byRecipient.get(r.id) || [])));
+          dbState.loaded = true; dbState.error = null;
+          hideIdle();
+        } catch (e) {
+          dbState.error = classifyError(e);
+          console.warn('MPT load failed', e);
+        } finally {
+          dbState.loading = false;
+          render(); refreshOpenSheets();
+          if (refreshQueued) { refreshQueued = false; scheduleRefresh(300); }
+        }
+      }
+      function refreshOpenSheets() {
+        if (!el('modal-db').classList.contains('hidden')) renderDb();
+        if (!el('modal-add').classList.contains('hidden')) renderAddList();
+      }
+
+      function startRealtime() {
+        if (rtChannel || !sbClient || typeof sbClient.channel !== 'function') return;
+        try {
+          const onChange = () => scheduleRefresh(400);
+          rtChannel = sbClient.channel('mpt-live')
+            .on('postgres_changes', { event: '*', schema: 'presents', table: 'recipients' }, onChange)
+            .on('postgres_changes', { event: '*', schema: 'presents', table: 'gifts' }, onChange)
+            .subscribe();
+        } catch (e) { console.warn('Realtime unavailable', e); rtChannel = null; }
+      }
+      function stopRealtime() { try { if (rtChannel && sbClient) sbClient.removeChannel(rtChannel); } catch (e) {} rtChannel = null; }
+
+      // Run a write. The caller has already updated the screen; if the write fails, `rollback` undoes it.
+      async function sync(run, rollback, failText, dupText) {
+        const fail = (msg) => { rollback(); render(); refreshOpenSheets(); toast(msg, 3500); return null; };
+        if (!sbClient || !me.id) return fail('Sign in to save changes');
+        if (dbState.error && dbState.error.kind === 'setup') return fail('The database isn’t set up yet, so that wasn’t saved');
+        inFlight++;
+        try {
+          const res = await run();
+          if (res && res.error) throw res.error;
+          return res || {};
+        } catch (e) {
+          const code = (e && e.code) || '', msg = (e && e.message) || '';
+          if (!navigator.onLine || /failed to fetch|network|load failed/i.test(msg)) dbState.error = { kind: 'network', message: msg }, renderBanner();
+          if (code === '23505') return fail(dupText || 'That already exists');
+          if (code === '42501') return fail('Only the person who added them can do that');
+          return fail(`${failText}${msg ? ': ' + msg : ''}`);
+        } finally {
+          inFlight--;
+          if (inFlight === 0 && refreshQueued) { refreshQueued = false; scheduleRefresh(300); }
+        }
+      }
+      // Run the same update on several recipients; return the first error (if any).
+      async function updateMany(list, patchFor) {
+        const results = await Promise.all(list.map(async (p) => { await ready(p); return sbClient.from('recipients').update(patchFor(p)).eq('id', p.dbId); }));
+        return results.find((r) => r && r.error) || {};
+      }
+      const updateRecipient = (p, patch, rollback, failText) =>
+        sync(async () => { await ready(p); return sbClient.from('recipients').update(patch).eq('id', p.dbId); }, rollback, failText);
 
       /* ── Christmas: add everyone tagged for it ── */
+      // Put people on the shared screen. Last year's presents aren't loaded, so they start with a blank list.
+      function showPeople(list) {
+        const before = list.map((p) => ({ p, onScreen: p.onScreen, onScreenAt: p.onScreenAt, offFor: p.offFor }));
+        list.forEach(putOnScreen);
+        render();
+        return sync(() => updateMany(list, (p) => ({ on_screen: true, on_screen_at: new Date(p.onScreenAt).toISOString(), hidden_from: p.offFor })),
+          () => before.forEach((b) => Object.assign(b.p, { onScreen: b.onScreen, onScreenAt: b.onScreenAt, offFor: b.offFor })), "Couldn't add them to the screen");
+      }
       function addAllXmas() {
         const todo = people.filter((p) => !isShown(p) && p.xmas);
-        todo.forEach(putOnScreen);
-        render(); close('modal-add'); toast(`Added ${todo.length} for Christmas`);
+        showPeople(todo);
+        close('modal-add'); toast(`Added ${todo.length} for Christmas`);
       }
 
       /* ── Idle people drop off the screen ──
@@ -599,26 +709,32 @@
       }
       // A person can also be hidden from just MY screen (when their presents aren't mine to see).
       // `offFor` lists the people who've hidden them; it doesn't affect anyone else's screen.
-      const isShown = (p) => p.onScreen && !(p.offFor || []).includes(viewerEmail());
-      function putOnScreen(p) { p.onScreen = true; p.onScreenAt = Date.now(); p.offFor = (p.offFor || []).filter((e) => e !== viewerEmail()); }
+      const isShown = (p) => p.onScreen && !(p.offFor || []).includes(me.id);
+      function putOnScreen(p) { p.onScreen = true; p.onScreenAt = Date.now(); p.offFor = (p.offFor || []).filter((e) => e !== me.id); }
       function hideIdle() {
         const cutoff = Date.now() - IDLE_DAYS * DAY_MS;
+        const idle = [];
         people.forEach((p) => {
-          if (!p.onScreen || p.gifts.length || !(p.onScreenAt < cutoff)) return;
+          if (!p.onScreen || isLockedFor(p) || p.gifts.length || !(p.onScreenAt < cutoff)) return;   // (can't judge someone whose gifts are hidden from us)
           const birthdaySoon = p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS;
           const xmasSoon = p.xmas && christmasIsComing();
-          if (!birthdaySoon && !xmasSoon) p.onScreen = false;
+          if (!birthdaySoon && !xmasSoon) idle.push(p);
         });
+        if (idle.length) {                                    // shared screen: persist so it stays hidden for both of you
+          idle.forEach((p) => { p.onScreen = false; });
+          sync(() => updateMany(idle, () => ({ on_screen: false })), () => idle.forEach((p) => { p.onScreen = true; }), "Couldn't tidy the screen");
+        }
       }
 
-      // Runs each time the app comes back to the foreground.
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { hideIdle(); render(); } });
+      // Runs each time the app comes back to the foreground (and when the network returns).
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleRefresh(0); });
+      window.addEventListener('online', () => scheduleRefresh(0));
 
       /* ── Hiding the birthday box (remembered in this browser) ──
          A dismissal is stored per person AND per upcoming birthday date, so next year's
          birthday, or anyone newly inside the 30-day window, brings the box back. */
       const DISMISS_KEY = 'presents-dismissed-birthdays';
-      const birthdayKey = (p, days) => `${p.id}@${new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10)}`;
+      const birthdayKey = (p, days) => `${p.dbId || p.id}@${new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10)}`;
       function loadDismissed() {
         try {
           const keys = JSON.parse(localStorage.getItem(DISMISS_KEY) || '[]');
@@ -635,6 +751,7 @@
 
       /* ── Main screen ───────────────────────────── */
       function render() {
+        renderBanner();
         // Suggestion box: birthdays in the next month for people not already on screen
         const soon = people
           .filter((p) => !isShown(p) && p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS)
@@ -693,7 +810,10 @@
 
       function tableHtml(shown) {
         const body = !shown.length
-          ? `<tbody class="grp"><tr><td colspan="6" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${filters.research || filters.none ? 'Nothing matches these filters.' : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
+          ? `<tbody class="grp"><tr><td colspan="6" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
+              !dbState.loaded ? (dbState.error ? '' : 'Loading…')
+              : filters.research || filters.none ? 'Nothing matches these filters.'
+              : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
@@ -708,7 +828,7 @@
             </div></td></tr>`;
           };
           if (isLockedFor(p)) {
-            return `<tbody class="grp">${personRow(false, true)}<tr><td colspan="6" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></div></td></tr></tbody>`;
+            return `<tbody class="grp">${personRow(false, false)}<tr><td colspan="6" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedByEmail)}</b> · <button type="button" class="hide-link" data-hide-person="${p.id}" title="Hide ${esc(p.name)} from my list (nothing is deleted)">Hide from my list</button></div></td></tr></tbody>`;
           }
           const addRow = `<tr class="add-row hidden"><td colspan="6"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
@@ -721,7 +841,7 @@
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}" style="--rowc: var(${STAGE_VARS[g.stage]})">
               <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button></div></td>
-              ${STAGES.map((st, k) => `<td class="ctr st k${k} ${k === 0 ? 'st-first' : ''} ${k === STAGES.length - 1 ? 'st-last' : ''} ${k === g.stage + 1 ? 'ls' : ''} ${k === g.stage ? 'rs' : ''}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''} ${k > g.stage + 1 ? 'far' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`).join('')}
+              ${STAGES.map((st, k) => `<td class="ctr st ${k === 0 ? 'st-first' : ''} ${k === STAGES.length - 1 ? 'st-last' : ''}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''} ${k > g.stage + 1 ? 'far' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`).join('')}
               <td class="ctr st-end"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -734,7 +854,11 @@
 
       function setStage(pid, gid, st) {
         const g = find(pid).gifts.find((x) => x.id === gid);
+        const prev = g.stage;
+        if (prev === st) return;
         g.stage = st;
+        sync(async () => { await ready(g); return sbClient.from('gifts').update({ stage: STAGE_KEYS[st] }).eq('id', g.dbId); },
+          () => { g.stage = prev; }, "Couldn't save the status");
       }
 
       /* ── Slider behaviour ──
@@ -746,7 +870,6 @@
         row.querySelectorAll('.step').forEach((b, k) => {
           b.classList.toggle('on', k === idx); b.classList.toggle('past', k < idx); b.classList.toggle('far', k > idx + 1); b.setAttribute('aria-pressed', String(k === idx));
         });
-        row.querySelectorAll('td.st').forEach((td, k) => { td.classList.toggle('ls', k === idx + 1); td.classList.toggle('rs', k === idx); });
         row.style.setProperty('--rowc', `var(${STAGE_VARS[idx]})`);
       }
       el('people').addEventListener('click', (e) => {            // a drag ends with a click on the thumb: ignore it
@@ -796,7 +919,11 @@
         const finish = (save) => {
           if (done) return; done = true;
           const name = titleCase(input.value);
-          if (save && name && name !== gift.name) { gift.name = name; toast('Name updated'); }
+          if (save && name && name !== gift.name) {
+            const prev = gift.name; gift.name = name; toast('Name updated');
+            sync(async () => { await ready(gift); return sbClient.from('gifts').update({ name }).eq('id', gift.dbId); },
+              () => { gift.name = prev; }, "Couldn't rename the gift");
+          }
           render();
         };
         input.addEventListener('keydown', (e) => {
@@ -816,7 +943,7 @@
         if (e.target.closest('[data-suggest-toggle]')) { suggestOpen = !suggestOpen; render(); return; }
         if (e.target.closest('[data-suggest-hide]')) { dismissCurrentBirthdays(); render(); toast('Hidden. It comes back when a new birthday is coming up.', 2800); return; }
         const b = e.target.closest('[data-suggest]'); if (!b) return;
-        const p = find(b.dataset.suggest); putOnScreen(p); render(); toast(`${p.name} added`);
+        const p = find(b.dataset.suggest); showPeople([p]); toast(`${p.name} added`);
       });
 
       el('filters').addEventListener('click', (e) => {
@@ -831,8 +958,10 @@
         const hp = e.target.closest('[data-hide-person]');
         if (hp) {
           const p = find(hp.dataset.hidePerson);
-          p.offFor = [...new Set([...(p.offFor || []), viewerEmail()])];
-          render(); toast(`${p.name} hidden. Add them back from Recipients.`, 2600); return;
+          const prev = p.offFor || [];
+          p.offFor = [...new Set([...prev, me.id])];
+          render(); toast(`${p.name} hidden. Add them back from Recipients.`, 2600);
+          updateRecipient(p, { hidden_from: p.offFor }, () => { p.offFor = prev; }, "Couldn't hide them"); return;
         }
         const h = e.target.closest('[data-help]');
         if (h) { const k = Number(h.dataset.help); toast(`${STAGES[k]}: ${STAGE_HELP[k]}`, 3500); return; }
@@ -851,14 +980,26 @@
           setStage(pid, gid, st);
         } else if (t.dataset.delGift) {
           const [pid, gid] = t.dataset.delGift.split(':').map(Number);
-          const p = find(pid); p.gifts = p.gifts.filter((g) => g.id !== gid);
+          const p = find(pid), i = p.gifts.findIndex((g) => g.id === gid), gone = p.gifts[i];
+          p.gifts = p.gifts.filter((g) => g.id !== gid);
+          sync(async () => { await ready(gone); return sbClient.from('gifts').delete().eq('id', gone.dbId); },
+            () => { p.gifts.splice(Math.min(i, p.gifts.length), 0, gone); }, "Couldn't delete the gift");
         } else if (t.dataset.remove) {
           const p = find(t.dataset.remove);
           const n = p.gifts.length;
           confirmBox(`Remove ${p.name}?`,
             n ? `This takes ${p.name} off the screen and deletes ${n} gift${n === 1 ? '' : 's'} you've added for them. They stay in your Recipients list.`
               : `This takes ${p.name} off the screen. They stay in your Recipients list.`,
-            'Remove', () => { p.onScreen = false; p.gifts = []; render(); toast(`${p.name} removed`); });
+            'Remove', () => {
+              const prevGifts = p.gifts;
+              p.onScreen = false; p.gifts = []; render(); toast(`${p.name} removed`);
+              sync(async () => {                       // this year's gifts go; earlier years' stay in the table, hidden
+                await ready(p);
+                const d = await sbClient.from('gifts').delete().eq('recipient_id', p.dbId).eq('for_year', THIS_YEAR);
+                if (d.error) return d;
+                return sbClient.from('recipients').update({ on_screen: false }).eq('id', p.dbId);
+              }, () => { p.onScreen = true; p.gifts = prevGifts; }, "Couldn't remove them");
+            });
           return;
         }
         render();
@@ -872,7 +1013,14 @@
         e.preventDefault();
         const name = titleCase(f.querySelector('input[type="text"]').value); if (!name) return;
         const p = find(f.dataset.addGift);
-        p.gifts.push({ id: nextId++, name, stage: 0 });
+        const g = { id: nextLocal++, name, stage: 0 };
+        p.gifts.push(g);
+        g.pending = sync(async () => {
+          await ready(p);
+          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR }).select().single();
+        }, () => { p.gifts = p.gifts.filter((x) => x !== g); }, "Couldn't add the gift").then((res) => {
+          if (res && res.data) { g.dbId = res.data.id; localIds.set(res.data.id, g.id); }
+        });
         render();
         const again = document.querySelector(`[data-add-gift="${p.id}"]`);
         (again.closest('.add-row') || again).classList.remove('hidden'); again.querySelector('input[type="text"]').focus();
@@ -915,7 +1063,7 @@
       const openAddRecipient = () => { renderAddList(); open('modal-add'); };
       el('add-list').addEventListener('click', (e) => {
         const b = e.target.closest('[data-pick]'); if (!b) return;
-        const p = find(b.dataset.pick); putOnScreen(p); render(); close('modal-add'); toast(`${p.name} added`);
+        const p = find(b.dataset.pick); showPeople([p]); close('modal-add'); toast(`${p.name} added`);
       });
       el('btn-add-xmas').addEventListener('click', addAllXmas);
       el('btn-new-from-add').addEventListener('click', () => { close('modal-add'); openForm(null, true); });
@@ -928,12 +1076,12 @@
           return `
           <li class="db-row">
             <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
-            <span class="who" title="Added by ${mine ? 'you' : esc(p.addedBy)}"><b>${esc(p.name)}${p.hidden && !mine ? ' 🔒' : ''}</b></span>
+            <span class="who" title="Added by ${mine ? 'you' : esc(p.addedByEmail)}"><b>${esc(p.name)}${p.hidden && !mine ? ' 🔒' : ''}</b></span>
             <button class="bday-btn ${p.birthday ? '' : 'empty'}" data-bday-edit="${p.id}" type="button" aria-label="Birthday for ${esc(p.name)}">${p.birthday ? '🎂 ' + birthdayLabel(p.birthday, true) : '＋ Birthday'}</button>
             <button class="xmas-toggle ${p.xmas ? 'on' : ''}" data-xmas="${p.id}" type="button" aria-pressed="${p.xmas}" aria-label="Christmas present each year for ${esc(p.name)}" title="Christmas present each year">🎄</button>
             ${mine
               ? `<button class="lock-toggle ${p.hidden ? 'on' : ''}" data-dblock="${p.id}" type="button" aria-pressed="${p.hidden}" aria-label="Hide presents for ${esc(p.name)} from others" title="${p.hidden ? 'Only you can see these presents' : 'Presents visible to everyone'}">${p.hidden ? '🔒' : '🔓'}</button>`
-              : `<span class="lock-spacer" title="Added by ${esc(p.addedBy)}"></span>`}
+              : `<span class="lock-spacer" title="Added by ${esc(p.addedByEmail)}"></span>`}
             <button class="icon-btn small" data-dbdel="${p.id}" type="button" ${canDelete ? '' : 'disabled title="Only the person who added them can delete"'} aria-label="Delete ${esc(p.name)} from database">🗑</button>
           </li>`;
         }).join('');
@@ -944,21 +1092,38 @@
       let bdayEditing = null;
       el('bd-mount').innerHTML = bdayPickerHtml();
       el('f-bday').innerHTML = bdayPickerHtml();
-      const saveBirthday = (value) => { bdayEditing.birthday = value; close('modal-bday'); render(); renderDb(); toast(value ? 'Birthday saved' : 'Birthday cleared'); };
+      const saveBirthday = (value) => {
+        const p = bdayEditing, prev = p.birthday;
+        p.birthday = value; close('modal-bday'); render(); renderDb(); toast(value ? 'Birthday saved' : 'Birthday cleared');
+        updateRecipient(p, birthdayToRow(value), () => { p.birthday = prev; }, "Couldn't save the birthday");
+      };
       el('bd-save').addEventListener('click', () => { const r = readBdayPicker(el('bd-mount')); if (!r.error) saveBirthday(r.value); });
       el('bd-clear').addEventListener('click', () => saveBirthday(''));
       el('db-list').addEventListener('click', (e) => {
         const be = e.target.closest('[data-bday-edit]');
         if (be) { bdayEditing = find(be.dataset.bdayEdit); el('bd-title').textContent = `Birthday for ${bdayEditing.name}`; setBdayPicker(el('bd-mount'), bdayEditing.birthday); open('modal-bday'); return; }
         const lk = e.target.closest('[data-dblock]'), del = e.target.closest('[data-dbdel]'), xm = e.target.closest('[data-xmas]');
-        if (lk) { const p = find(lk.dataset.dblock); p.hidden = !p.hidden; renderDb(); render(); toast(p.hidden ? `Only you can see ${p.name}'s presents` : `${p.name}'s presents are visible to everyone`); return; }
-        if (xm) { const p = find(xm.dataset.xmas); p.xmas = !p.xmas; renderDb(); render(); return; }
+        if (lk) {
+          const p = find(lk.dataset.dblock), prev = p.hidden;
+          p.hidden = !p.hidden; renderDb(); render(); toast(p.hidden ? `Only you can see ${p.name}'s presents` : `${p.name}'s presents are visible to everyone`);
+          updateRecipient(p, { hidden: p.hidden }, () => { p.hidden = prev; }, "Couldn't change who can see their presents"); return;
+        }
+        if (xm) {
+          const p = find(xm.dataset.xmas), prev = p.xmas;
+          p.xmas = !p.xmas; renderDb(); render();
+          updateRecipient(p, { christmas: p.xmas }, () => { p.xmas = prev; }, "Couldn't save that"); return;
+        }
         if (del && !del.disabled) {
           const p = find(del.dataset.dbdel);
           close('modal-db');
           confirmBox(`Delete ${p.name}?`,
             `This permanently deletes ${p.name} from your Recipients list${p.gifts.length ? ` and removes their ${p.gifts.length} gift${p.gifts.length === 1 ? '' : 's'}` : ''}.`,
-            'Delete', () => { people.splice(people.indexOf(p), 1); render(); renderDb(); open('modal-db'); toast(`${p.name} deleted`); });
+            'Delete', () => {
+              const i = people.indexOf(p);
+              people.splice(i, 1); render(); renderDb(); open('modal-db'); toast(`${p.name} deleted`);
+              sync(async () => { await ready(p); return sbClient.from('recipients').delete().eq('id', p.dbId); },
+                () => { people.splice(Math.min(i, people.length), 0, p); }, "Couldn't delete them");
+            });
         }
       });
 
@@ -973,7 +1138,7 @@
         el('f-hidden').disabled = !canLock;
         el('f-hidden-help').textContent = canLock
           ? 'Others see their name but not the gifts. Only you can see them.'
-          : `Only ${p.addedBy} can change this.`;
+          : `Only ${p.addedByEmail || 'the person who added them'} can change this.`;
         el('form-submit').textContent = p ? 'Save' : (thenAddToScreen ? 'Save & add to screen' : 'Save');
         open('modal-form'); el('f-name').focus();
       }
@@ -982,28 +1147,33 @@
         const name = titleCase(el('f-name').value); if (!name) return;
         const bd = readBdayPicker(el('f-bday')); if (bd.error) return;
         if (editing) {
-          Object.assign(editing, { name, birthday: bd.value, xmas: el('f-xmas').checked });
-          if (isOwner(editing)) editing.hidden = el('f-hidden').checked;
+          const p = editing, prev = { name: p.name, birthday: p.birthday, xmas: p.xmas, hidden: p.hidden };
+          Object.assign(p, { name, birthday: bd.value, xmas: el('f-xmas').checked });
+          if (isOwner(p)) p.hidden = el('f-hidden').checked;
+          const patch = { name: p.name, ...birthdayToRow(p.birthday), christmas: p.xmas };
+          if (isOwner(p)) patch.hidden = p.hidden;
+          updateRecipient(p, patch, () => Object.assign(p, prev), "Couldn't save the changes");
         } else {
-          people.push({ id: nextId++, name, birthday: bd.value, xmas: el('f-xmas').checked, onScreen: addToScreen, onScreenAt: Date.now(),
-                        addedBy: viewerEmail(), hidden: el('f-hidden').checked, gifts: [] });
+          const p = { id: nextLocal++, name, birthday: bd.value, xmas: el('f-xmas').checked, onScreen: addToScreen, onScreenAt: addToScreen ? Date.now() : null,
+                      addedBy: me.id, addedByEmail: me.email, hidden: el('f-hidden').checked, offFor: [], gifts: [] };
+          people.push(p);
+          p.pending = sync(() => sbClient.from('recipients').insert({
+            name: p.name, ...birthdayToRow(p.birthday), christmas: p.xmas, hidden: p.hidden,
+            on_screen: p.onScreen, on_screen_at: p.onScreen ? new Date(p.onScreenAt).toISOString() : null,
+          }).select().single(), () => { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); }, "Couldn't add them",
+          `${name} is already in your Recipients list`).then((res) => {
+            if (res && res.data) { p.dbId = res.data.id; p.addedBy = res.data.added_by; p.addedByEmail = res.data.added_by_email || me.email; localIds.set(res.data.id, p.id); }
+          });
         }
         close('modal-form'); render(); toast(editing ? 'Saved' : `${name} added`);
         if (!addToScreen) { renderDb(); open('modal-db'); }
       });
 
-      // Mock-up only: a manual dark/light switch so both themes can be previewed. It isn't part of the real app.
-      const themeBtn = el('mock-theme');
-      const syncThemeBtn = () => { themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️ Light' : '🌙 Dark'; };
-      themeBtn.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
-      new MutationObserver(syncThemeBtn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-      syncThemeBtn();
-
       /* ── Hub wiring: Supabase credentials, sign-in, standalone vs embedded ──────────────
          Same Supabase project and publishable (anon) key as the hub and the other apps. The hub and
          this app share an origin, so the session the hub signed in with is picked up automatically
          from localStorage. Opened on its own, the app shows a sign-in form instead.
-         Data is still the in-memory mock; tables go in the `presents` schema (see supabaseSchema). */
+         Data lives in the `presents` schema (supabase/schema.sql). */
       const APP_CONFIG = {
         supabaseUrl: 'https://cnkznpkvwoqxaiywwmhr.supabase.co',
         supabaseAnonKey: 'sb_publishable_xlNQ_QudJNUlMLjWpr0iJA_YgO87tox',
@@ -1021,26 +1191,27 @@
         el('auth-gate').classList.toggle('hidden', show);
         if (show) setVisibleWidth();                       // the first render happens while hidden, so measure again now
       }
-      // Use the signed-in user's real email as "you" (the sample data was added by a placeholder address).
-      function applyIdentity(email) {
-        if (!email) return;
-        const old = USERS.me;
-        if (old !== email) {
-          USERS.me = email;
-          people.forEach((p) => {
-            if (p.addedBy === old) p.addedBy = email;
-            if (p.offFor) p.offFor = p.offFor.map((x) => (x === old ? email : x));
-          });
-          const opt = document.querySelector('#viewer option[value="me"]'); if (opt) opt.textContent = `You (${email})`;
-        }
-        el('signed-in-email').textContent = email;
+      // Called when a session is known (sign-in, or the hub's shared session).
+      function setIdentity(user) {
+        const changed = me.id !== user.id;
+        me = { id: user.id, email: user.email || '' };
+        el('signed-in-email').textContent = me.email;
         el('signed-in').classList.remove('hidden');
-        render();
+        if (changed) { dbState.loaded = false; dbState.error = null; people.splice(0, people.length); }
+        startRealtime();
+        loadAll();
       }
-      function clearIdentity() { el('signed-in').classList.add('hidden'); }
+      function clearIdentity() {
+        me = { id: null, email: '' };
+        people.splice(0, people.length); dbState.loaded = false; dbState.error = null;
+        stopRealtime(); el('signed-in').classList.add('hidden'); render();
+      }
 
       async function initAuth() {
-        if (!sbClient) { showApp(true); return; }          // library missing: just run as the mock
+        if (!sbClient) {                                    // Supabase library failed to load: say so, don't crash
+          dbState.error = { kind: 'other', message: 'The database library didn’t load. Check your connection and reload.' };
+          showApp(true); render(); return;
+        }
         el('sign-in-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const btn = el('sign-in-btn'), err = el('auth-error');
@@ -1051,7 +1222,7 @@
         });
         el('sign-out').addEventListener('click', () => sbClient.auth.signOut());
         sbClient.auth.onAuthStateChange((event, session) => {
-          if (session) { showApp(true); applyIdentity(session.user.email); }
+          if (session) { showApp(true); if (me.id !== session.user.id) setIdentity(session.user); }
           else if (!inHub) { clearIdentity(); showApp(false); }     // in the hub, the hub handles sign-out
         });
         let session = null;
@@ -1061,18 +1232,12 @@
             new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000)),
           ]));
         } catch (e) { /* slow or offline: fall through */ }
-        if (session) { showApp(true); applyIdentity(session.user.email); }
-        else showApp(inHub);                                          // embedded: show the app; standalone: show sign-in
+        if (session) { showApp(true); if (me.id !== session.user.id) setIdentity(session.user); }
+        else if (inHub) { dbState.error = { kind: 'auth', message: '' }; showApp(true); render(); }   // embedded: the hub signs you in
+        else showApp(false);                                                                          // standalone: show sign-in
       }
 
-      el('viewer').addEventListener('change', (e) => {
-        viewer = e.target.value; render(); renderDb(); toast(`Viewing as ${viewerEmail()}`);
-      });
-
-      people.forEach((p) => { p.name = titleCase(p.name); p.gifts.forEach((g) => { g.name = titleCase(g.name); }); });
-      people.forEach((p) => { if (p.onScreen && !p.onScreenAt) p.onScreenAt = Date.now(); });
-      hideIdle();
-      render();
+      render();            // "Loading…" until the first load finishes
       initAuth();
     </script>
   </body>
