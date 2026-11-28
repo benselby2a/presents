@@ -6,7 +6,10 @@ Same Supabase project as the hub and the other apps, in its own `presents` schem
 ## Apply
 
 1. Open the project's SQL editor and run `schema.sql`. It is safe to re-run.
-2. Project Settings -> API -> **Exposed schemas**: add `presents` (one-off; can't be done from SQL).
+2. Exposing the schema: this project's `authenticator` role has its own `pgrst.db_schemas` list, which overrides the
+   dashboard's "Exposed schemas" box (the dashboard says so). `schema.sql` appends `presents` to that list for you,
+   keeping the schemas already in it. If you ever need to do it by hand:
+   `alter role authenticator set pgrst.db_schemas = '<existing list>, presents'; notify pgrst, 'reload config';`
 3. Future changes go in dated files under `supabase/migrations/`, run in filename order,
    and are folded back into `schema.sql` so it always describes a fresh install.
 

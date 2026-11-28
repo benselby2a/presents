@@ -214,5 +214,30 @@ exception
   when duplicate_object then null;
 end $$;
 
--- Nudge PostgREST to drop its cached schema so the new tables are visible immediately.
+-- Expose the schema to the API. On this project the `authenticator` role carries its own
+-- pgrst.db_schemas list (which overrides the dashboard's "Exposed schemas" box), so add
+-- `presents` to that list instead, keeping every schema already in it. Safe to re-run.
+do $$
+declare
+  current_list text;
+  schemas text[];
+begin
+  select substr(c, length('pgrst.db_schemas=') + 1)
+    into current_list
+  from pg_db_role_setting s
+  join pg_roles r on r.oid = s.setrole
+  cross join lateral unnest(s.setconfig) as c
+  where r.rolname = 'authenticator' and s.setdatabase = 0 and c like 'pgrst.db_schemas=%';
+
+  if current_list is not null then
+    select array_agg(btrim(x)) into schemas from unnest(string_to_array(current_list, ',')) as x;
+    if not ('presents' = any (schemas)) then
+      execute format('alter role authenticator set pgrst.db_schemas = %L', current_list || ', presents');
+    end if;
+  end if;
+  -- If the role has no override, the dashboard's "Exposed schemas" setting applies instead.
+end $$;
+
+-- Nudge PostgREST to drop its cached schema (and re-read the exposed list) so the new tables are visible immediately.
+notify pgrst, 'reload config';
 notify pgrst, 'reload schema';
