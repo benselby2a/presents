@@ -40,6 +40,7 @@
         --s-ordered:  #1d4ed8;  --s-ordered-bg:  #dbeafe;
         --s-arrived:  #7c3aed;  --s-arrived-bg:  #ede9fe;
         --s-wrapped:  #047857;  --s-wrapped-bg:  #d1fae5;
+        --s-given:    #0e7490;  --s-given-bg:    #cffafe;
       }
       [data-theme="dark"] {
         --bg: #111827;
@@ -56,6 +57,7 @@
         --s-ordered:  #93c5fd;  --s-ordered-bg:  #1e2f52;
         --s-arrived:  #c4b5fd;  --s-arrived-bg:  #2f2552;
         --s-wrapped:  #6ee7b7;  --s-wrapped-bg:  #12372b;
+        --s-given:    #67e8f9;  --s-given-bg:    #123a44;
       }
       * { box-sizing: border-box; }
       button, input, select { font: inherit; -webkit-appearance: none; appearance: none; }
@@ -125,11 +127,13 @@
       }
       .gift.done .gift-name { color: var(--muted); }
       .del { border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 2px 4px; }
-      .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-      .step { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 7px 2px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+      .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+      .step { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 7px 1px; font-size: 0.66rem; font-weight: 700; cursor: pointer; }
       .step.on.s0 { background: var(--s-research-bg); color: var(--s-research); border-color: var(--s-research); }
       .step.on.s1 { background: var(--s-ordered-bg);  color: var(--s-ordered);  border-color: var(--s-ordered); }
       .step.on.s2 { background: var(--s-arrived-bg);  color: var(--s-arrived);  border-color: var(--s-arrived); }
+      .step.on.s4 { background: var(--s-given-bg);    color: var(--s-given);    border-color: var(--s-given); }
+      .given-note { display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
       .step.on.s3 { background: var(--s-wrapped-bg);  color: var(--s-wrapped);  border-color: var(--s-wrapped); }
       .step.past { color: var(--text); }
       .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
@@ -280,7 +284,10 @@
     </div>
 
     <script>
-      const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped Up'];
+      const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped Up', 'Given'];
+      const GIVEN = STAGES.length - 1;
+      const GIVEN_KEEP_DAYS = 7;   // gifts marked Given stay on the list this long, then drop off
+      const DAY_MS = 86400000;
       const COLOURS = ['#be2f4a', '#0f766e', '#7c3aed', '#b45309', '#1d4ed8', '#047857'];
       const SUGGEST_DAYS = 30;
       let nextId = 100;
@@ -303,7 +310,8 @@
         { id: 1, name: 'Mum',        birthday: '1962-03-14', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
           { id: 11, name: 'Cashmere scarf', stage: 1, online: true }, { id: 12, name: 'Garden kneeler', stage: 0, online: false } ] },
         { id: 2, name: 'Dad',        birthday: '1960-09-02', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: true, gifts: [
-          { id: 21, name: 'Walking boots', stage: 2 } ] },
+          { id: 21, name: 'Walking boots', stage: 2 },
+          { id: 22, name: 'Birthday card', stage: GIVEN, givenAt: Date.now() - 3 * DAY_MS } ] },
         { id: 3, name: 'Emily',      birthday: '2016-12-20', xmas: true,  onScreen: true,  addedBy: 'you@example.com', hidden: false, gifts: [
           { id: 31, name: 'Lego Friends set', stage: 3, online: false }, { id: 32, name: 'Art easel with adjustable legs and paint tray', stage: 2, online: true }, { id: 33, name: 'Book token', stage: 0 } ] },
         { id: 4, name: 'Gran',       birthday: isoIn(9, 1948),  xmas: true,  onScreen: false, addedBy: 'you@example.com', hidden: false, gifts: [] },
@@ -348,6 +356,19 @@
         render(); close('modal-add'); toast(`Added ${todo.length} for Christmas`);
       }
 
+      /* ── Given gifts drop off the list after a week ── */
+      function givenNote(g) {
+        const left = Math.max(1, Math.ceil((g.givenAt + GIVEN_KEEP_DAYS * DAY_MS - Date.now()) / DAY_MS));
+        const ago = Math.floor((Date.now() - g.givenAt) / DAY_MS);
+        return `Given ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`} · clears from the list in ${left} day${left === 1 ? '' : 's'}`;
+      }
+      // Runs each time the app is opened (and when it comes back to the foreground).
+      function purgeGiven() {
+        const cutoff = Date.now() - GIVEN_KEEP_DAYS * DAY_MS;
+        people.forEach((p) => { p.gifts = p.gifts.filter((g) => !(g.stage === GIVEN && g.givenAt && g.givenAt < cutoff)); });
+      }
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { purgeGiven(); render(); } });
+
       /* ── Main screen ───────────────────────────── */
       function render() {
         // Suggestion box: birthdays in the next month for people not already on screen
@@ -387,10 +408,10 @@
           const meta = [bday, lock].filter(Boolean).join(' · ');
           const gifts = p.gifts.length
             ? p.gifts.map((g) => `
-              <div class="gift ${g.stage === 3 ? 'done' : ''}">
+              <div class="gift ${g.stage >= 3 ? 'done' : ''}">
                 <div class="gift-row">
                   <div class="gift-info">
-                    <span class="gift-name">🎁 ${esc(g.name)}</span>
+                    <span class="gift-name">🎁 ${esc(g.name)}${g.stage === GIVEN ? `<small class="given-note">${givenNote(g)}</small>` : ''}</span>
                     <span class="gift-foot">
                       <label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} />Buy Online</label>
                       <button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button>
@@ -446,7 +467,9 @@
         }
         if (t.dataset.stage) {
           const [pid, gid, st] = t.dataset.stage.split(':').map(Number);
-          find(pid).gifts.find((g) => g.id === gid).stage = st;
+          const g = find(pid).gifts.find((x) => x.id === gid);
+          g.stage = st;
+          if (st === GIVEN) g.givenAt = Date.now(); else delete g.givenAt;
         } else if (t.dataset.delGift) {
           const [pid, gid] = t.dataset.delGift.split(':').map(Number);
           const p = find(pid); p.gifts = p.gifts.filter((g) => g.id !== gid);
@@ -592,6 +615,7 @@
       });
 
       people.forEach((p) => { p.name = titleCase(p.name); p.gifts.forEach((g) => { g.name = titleCase(g.name); if (g.online === undefined) g.online = true; }); });
+      purgeGiven();
       render();
     </script>
   </body>
