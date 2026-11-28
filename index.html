@@ -101,6 +101,11 @@
       .name-actions { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-shrink: 0; }
       .gift-table tr.person-row td { background: var(--surface-raised); border-top: 2px solid var(--border); padding: 8px 10px; }
       .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
+.sticky-in { position: sticky; left: 10px; width: calc(var(--vis, 100%) - 20px); box-sizing: border-box; }
+      .gift-table td.item-cell, .gift-table th.add-th { position: sticky; left: 0; z-index: 2; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
+      .gift-table th.add-th { background: var(--surface-raised); z-index: 3; }
+      .gift-table th.stage-h { padding: 0 !important; height: 12px; }
+      .gift-table td.ctr .step { width: 62px; min-height: 36px; padding: 4px 2px; font-size: 0.68rem; line-height: 1.15; }
       /* clear space between people so each "＋ Gift" belongs to the person ABOVE its gifts */
       .gift-table tbody.gap td { height: 18px; padding: 0; background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
       .gift-table tr.person-row td { border-top: 0 !important; border-left: 4px solid var(--brand); }
@@ -122,8 +127,8 @@
       .name-actions button.add:active { transform: scale(0.97); }
       .name-actions button.rm { color: var(--muted); font-weight: 500; }
       .name-actions button.rm:hover { color: var(--danger); text-decoration: underline; }
-      .gift-table { min-width: 360px; }
-      .c-dot { width: 44px; } .c-online { width: 32px; } .c-rm { width: 26px; }
+      .gift-table { min-width: 520px; }
+      .c-item { width: 118px; } .c-dot { width: 68px; } .c-online { width: 32px; } .c-rm { width: 26px; }
       th[data-help] { cursor: help; }
       .toast { max-width: 86vw; text-align: center; border-radius: 14px; }
       .vh { height: auto; padding: 8px 0 6px !important; overflow: visible; }
@@ -531,43 +536,49 @@
 
         const shown = people.filter(isShown).sort(byName);
         el('people').innerHTML = tableHtml(shown);
+        setVisibleWidth();
       }
+      function setVisibleWidth() {
+        const w = document.querySelector('.table-wrap');
+        if (w) el('people').style.setProperty('--vis', w.clientWidth + 'px');
+      }
+      window.addEventListener('resize', setVisibleWidth);
 
       function tableHtml(shown) {
         const body = !shown.length
-          ? `<tbody class="grp"><tr><td colspan="8" class="muted empty-row" style="padding:14px 10px">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</td></tr></tbody>`
+          ? `<tbody class="grp"><tr><td colspan="8" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.</div></td></tr></tbody>`
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)}` : '';
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
-          const personRow = (actions, canHide) => `<tr class="person-row"><td colspan="8"><div class="person-line">
+          const personRow = (actions, canHide) => `<tr class="person-row"><td colspan="8"><div class="person-line sticky-in">
               <span class="pname"><b>${esc(p.name)}</b>${bday || lockNote ? `<small>${[bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ')}</small>` : ''}</span>
               ${canHide ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list">✕</button>` : ''}
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}">＋ Gift</button><button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
             </div></td></tr>`;
           if (isLockedFor(p)) {
-            return `<tbody class="grp">${personRow(false, true)}<tr><td colspan="8" class="locked-cell">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></td></tr></tbody>`;
+            return `<tbody class="grp">${personRow(false, true)}<tr><td colspan="8" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></div></td></tr></tbody>`;
           }
-          const addRow = `<tr class="add-row hidden"><td colspan="8">
+          const addRow = `<tr class="add-row hidden"><td colspan="8"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
                 <input type="text" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" />
                 <label class="online"><input type="checkbox" data-new-online checked />Buy Online</label>
                 <button class="icon-btn primary" type="submit">Add</button>
-              </form></td></tr>`;
+              </form></div></td></tr>`;
           if (!p.gifts.length) {
-            return `<tbody class="grp">${personRow(true)}<tr><td colspan="8" class="muted empty-row">No gifts yet</td></tr>${addRow}</tbody>`;
+            return `<tbody class="grp">${personRow(true)}<tr><td colspan="8" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
               <td class="item-cell">${esc(g.name)}${g.stage === GIVEN ? `<small class="given-note">${givenNote(g)} <button type="button" class="clear-link" data-del-gift="${p.id}:${g.id}">Clear now</button></small>` : ''}</td>
-              ${STAGES.map((st, k) => `<td class="ctr c${k}"><button type="button" class="dot s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${k <= g.stage ? '✓' : ''}</button></td>`).join('')}
+              ${STAGES.map((st, k) => `<td class="ctr c${k}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}">${k < g.stage ? '✓ ' : ''}${st}</button></td>`).join('')}
               <td class="ctr cb"><label class="online"><input type="checkbox" data-online="${p.id}:${g.id}" ${g.online ? 'checked' : ''} aria-label="Buy ${esc(g.name)} online" /></label></td>
               <td class="ctr"><button class="del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete gift">🗑</button></td>
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
         }).join('<tbody class="gap" aria-hidden="true"><tr><td colspan="8"></td></tr></tbody>');
         return `<div class="table-wrap"><table class="gift-table">
-          <colgroup><col>${STAGES.map(() => '<col class="c-dot">').join('')}<col class="c-online"><col class="c-rm"></colgroup>
-          <thead><tr><th class="add-th"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></th>${STAGES.map((st, k) => `<th class="ctr vh s${k} c${k}" data-help="${k}" title="${st}: ${STAGE_HELP[k]}" tabindex="0" role="button" aria-label="${st}: ${STAGE_HELP[k]}"><span class="vlabel">${st}</span></th>`).join('')}<th class="ctr vh cb"><span class="vlabel">Buy online</span></th><th class="ctr vh" aria-label="Remove" title="Remove"><span class="vlabel">🗑</span></th></tr></thead>
+          <colgroup><col class="c-item">${STAGES.map(() => '<col class="c-dot">').join('')}<col class="c-online"><col class="c-rm"></colgroup>
+          <thead><tr><th class="add-th"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></th>${STAGES.map((st, k) => `<th class="ctr s${k} c${k} stage-h" data-help="${k}" title="${st}: ${STAGE_HELP[k]}" aria-label="${st}: ${STAGE_HELP[k]}"></th>`).join('')}<th class="ctr vh cb"><span class="vlabel">Buy online</span></th><th class="ctr vh" aria-label="Remove" title="Remove"><span class="vlabel">🗑</span></th></tr></thead>
           ${body}</table></div>`;
       }
 
