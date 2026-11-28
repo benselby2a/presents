@@ -799,9 +799,9 @@
         const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none;
         el('filters').classList.toggle('hidden', !showResearch && !showNone);
         el('filters').innerHTML = (!showResearch && !showNone) ? '' : `<span class="label">Filter</span>
-          <button type="button" class="chip" data-filter="clear" aria-pressed="${!filtering}">All Presents <span class="n">${counts.all}</span></button>
-          ${showResearch ? `<button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Present Research <span class="n">${counts.research}</span></button>` : ''}
-          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding Gifts <span class="n">${counts.none}</span></button>` : ''}`;
+          <button type="button" class="chip" data-filter="clear" aria-pressed="${!filtering}">All <span class="n">${counts.all}</span></button>
+          ${showResearch ? `<button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Research <span class="n">${counts.research}</span></button>` : ''}
+          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding <span class="n">${counts.none}</span></button>` : ''}`;
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
           if (isLockedFor(p)) return out;
           const research = filters.research ? p.gifts.filter((g) => g.stage === 0) : [];
