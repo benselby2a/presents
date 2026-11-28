@@ -468,7 +468,7 @@
 
       /* ── Christmas: add everyone tagged for it ── */
       function addAllXmas() {
-        const todo = people.filter((p) => !p.onScreen && p.xmas);
+        const todo = people.filter((p) => !isShown(p) && p.xmas);
         todo.forEach(putOnScreen);
         render(); close('modal-add'); toast(`Added ${todo.length} for Christmas`);
       }
@@ -487,7 +487,10 @@
         const today = new Date(); today.setHours(0, 0, 0, 0);
         return today >= new Date(today.getFullYear(), 10, 15) && today <= new Date(today.getFullYear(), 11, 25);
       }
-      function putOnScreen(p) { p.onScreen = true; p.onScreenAt = Date.now(); }
+      // A person can also be hidden from just MY screen (when their presents aren't mine to see).
+      // `offFor` lists the people who've hidden them; it doesn't affect anyone else's screen.
+      const isShown = (p) => p.onScreen && !(p.offFor || []).includes(viewerEmail());
+      function putOnScreen(p) { p.onScreen = true; p.onScreenAt = Date.now(); p.offFor = (p.offFor || []).filter((e) => e !== viewerEmail()); }
       function hideIdle() {
         const cutoff = Date.now() - IDLE_DAYS * DAY_MS;
         people.forEach((p) => {
@@ -509,7 +512,7 @@
       function render() {
         // Suggestion box: birthdays in the next month for people not already on screen
         const soon = people
-          .filter((p) => !p.onScreen && p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS)
+          .filter((p) => !isShown(p) && p.birthday && daysToBirthday(p.birthday) <= SUGGEST_DAYS)
           .map((p) => ({ p, days: daysToBirthday(p.birthday) }))
           .sort((a, b) => a.days - b.days);
         const box = el('suggest');
@@ -526,7 +529,7 @@
           : '';
         box.classList.toggle('collapsed', !suggestOpen);
 
-        const shown = people.filter((p) => p.onScreen).sort(byName);
+        const shown = people.filter(isShown).sort(byName);
         el('people').innerHTML = tableHtml(shown);
       }
 
@@ -536,12 +539,13 @@
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)}` : '';
           const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
-          const personRow = (actions) => `<tr class="person-row"><td colspan="8"><div class="person-line">
+          const personRow = (actions, canHide) => `<tr class="person-row"><td colspan="8"><div class="person-line">
               <span class="pname"><b>${esc(p.name)}</b>${bday || lockNote ? `<small>${[bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ')}</small>` : ''}</span>
+              ${canHide ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list">✕</button>` : ''}
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}">＋ Gift</button><button type="button" class="rm-x" data-remove="${p.id}" aria-label="Remove ${esc(p.name)} from list" title="Remove ${esc(p.name)} from list">✕</button>` : ''}
             </div></td></tr>`;
           if (isLockedFor(p)) {
-            return `<tbody class="grp">${personRow(false)}<tr><td colspan="8" class="locked-cell">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></td></tr></tbody>`;
+            return `<tbody class="grp">${personRow(false, true)}<tr><td colspan="8" class="locked-cell">🔒 Hidden. Only visible to <b>${esc(p.addedBy)}</b></td></tr></tbody>`;
           }
           const addRow = `<tr class="add-row hidden"><td colspan="8">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
@@ -587,6 +591,12 @@
 
       el('people').addEventListener('click', (e) => {
         if (e.target.closest('[data-add-recipient]')) { openAddRecipient(); return; }
+        const hp = e.target.closest('[data-hide-person]');
+        if (hp) {
+          const p = find(hp.dataset.hidePerson);
+          p.offFor = [...new Set([...(p.offFor || []), viewerEmail()])];
+          render(); toast(`${p.name} hidden. Add them back from Recipients.`, 2600); return;
+        }
         const h = e.target.closest('[data-help]');
         if (h) { const k = Number(h.dataset.help); toast(`${STAGES[k]}: ${STAGE_HELP[k]}`, 3500); return; }
         const t = e.target.closest('[data-stage],[data-del-gift],[data-remove],[data-gift-open]');
@@ -653,7 +663,7 @@
 
       /* Add to screen: choose from the database */
       function renderAddList() {
-        const avail = people.filter((p) => !p.onScreen).sort(byName);
+        const avail = people.filter((p) => !isShown(p)).sort(byName);
         const xmas = avail.filter((p) => p.xmas);
         const btn = el('btn-add-xmas');
         btn.textContent = xmas.length ? `🎄 Add Outstanding Christmas Gifts (${xmas.length})` : '🎄 No outstanding Christmas gifts';
