@@ -132,6 +132,14 @@ begin
       raise exception 'Only the person who added this recipient can change whether their presents are hidden'
         using errcode = '42501';
     end if;
+    -- Anyone can put a recipient on the shared screen, but only the person who added them can take them off it.
+    -- (Someone else who just wants them out of their own view uses hidden_from instead.)
+    if auth.uid() is not null
+       and old.on_screen and not new.on_screen
+       and old.added_by is distinct from auth.uid() then
+      raise exception 'Only the person who added this recipient can remove them from the screen'
+        using errcode = '42501';
+    end if;
   end if;
   return new;
 end;
