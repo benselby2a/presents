@@ -1028,6 +1028,8 @@
           ${body}</table></div>`;
       }
 
+      // The present with this id as it is now. The app's data can be rebuilt by a refresh while an Undo is waiting, so Undo looks things up by id.
+      const liveGift = (pid, gid) => { const lp = find(pid); return lp ? lp.gifts.find((x) => x.id === gid) || null : null; };
       function setStage(pid, gid, st, quiet) {
         const g = find(pid).gifts.find((x) => x.id === gid);
         const prev = g.stage;
@@ -1036,7 +1038,7 @@
         sync(async () => { await ready(g); return sbClient.from('gifts').update({ stage: STAGE_KEYS[st] }).eq('id', g.dbId); },
           () => { g.stage = prev; }, "Couldn't save the status");
         if (!quiet) toastUndo(`${g.name}: ${STAGES[st]}`, () => {
-          if (!find(pid) || !find(pid).gifts.includes(g)) throw new Error('gone');
+          if (!liveGift(pid, gid)) throw new Error('gone');
           setStage(pid, gid, prev, true); render();
         });
       }
@@ -1045,7 +1047,7 @@
         const p = find(pid), gone = p && p.gifts.find((g) => g.id === gid); if (!gone) return;
         confirmBox(`Delete “${gone.name}”?`, `This removes the present for ${p.name}.`, 'Delete', () => {
           const i = removeGift(p, gone);
-          if (i >= 0) toastUndo(`Deleted ${gone.name}`, () => restoreGift(p, gone, i));
+          if (i >= 0) toastUndo(`Deleted ${gone.name}`, () => { const lp = find(p.id); if (!lp) throw new Error('gone'); restoreGift(lp, gone, i); });
         });
       }
       // Take a present off the list (and out of the database). Used by Delete and by undoing an Add.
@@ -1070,7 +1072,7 @@
         const prev = gift.name; gift.name = name;
         sync(async () => { await ready(gift); return sbClient.from('gifts').update({ name }).eq('id', gift.dbId); },
           () => { gift.name = prev; }, "Couldn't rename the gift");
-        if (!quiet) toastUndo(`Renamed to ${name}`, () => { renameGift(gift, prev, true); render(); });
+        if (!quiet) toastUndo(`Renamed to ${name}`, () => { const lg = people.flatMap((x) => x.gifts).find((x) => x.id === gift.id) || gift; renameGift(lg, prev, true); render(); });
       }
 
       /* ── Slider behaviour ──
@@ -1316,7 +1318,7 @@
           if (res && res.data) { g.dbId = res.data.id; localIds.set(res.data.id, g.id); }
         });
         render();
-        toastUndo(`Added ${name}`, () => { removeGift(p, g, "Couldn't undo that"); });
+        toastUndo(`Added ${name}`, () => { const lg = liveGift(p.id, g.id); if (!lg) throw new Error('gone'); removeGift(find(p.id), lg, "Couldn't undo that"); });
         // the add row closes after a present is added (render() redraws it hidden); tap ＋ again to add another
       });
 
