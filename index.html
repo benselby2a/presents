@@ -155,9 +155,8 @@
       .item-tools { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
       /* Assign dropdown: a person silhouette when nobody is assigned (like Reminders), the person's initials once someone is. */
       .owner-wrap { position: relative; display: inline-block; width: 46px; height: 26px; margin-right: 2px; flex-shrink: 0; }
-      .owner-sel { width: 100%; height: 100%; padding: 0 2px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: transparent; font-size: 0.8rem; font-weight: 400; text-align: center; text-align-last: center; cursor: pointer; }
-      .owner-sel option { color: var(--text); background: var(--surface); font-weight: 400; }
-      .owner-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.7rem; font-weight: 500; color: var(--oct, var(--p3t)); pointer-events: none; }
+      .owner-sel { width: 100%; height: 100%; padding: 0 2px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: transparent; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+            .owner-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.7rem; font-weight: 500; color: var(--oct, var(--p3t)); pointer-events: none; }
       .owner-ico { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); pointer-events: none; }
       .owner-wrap { --oc: var(--p3); --oct: var(--p3t); }
       .owner-sel.set { background: var(--oc); border-color: transparent; }
@@ -979,7 +978,7 @@
         if (!wideQuery.matches) {
           return `<button type="button" class="more-btn" data-more="${p.id}:${g.id}" aria-haspopup="menu" aria-label="Assign, edit or delete ${esc(g.name)}" title="Assign, edit or delete">⋯${g.owner ? `<i class="more-dot" style="${ownerStyle(g.owner)}">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</i>` : ''}</button>`;
         }
-        return `<span class="item-tools"><span class="owner-wrap ${g.owner ? 'is-set' : ''}" ${g.owner ? `style="${ownerStyle(g.owner)}"` : ''}><select class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}" title="${esc(ownerTitle(g.owner))}" autocomplete="off"><option value="">Not assigned</option>${members.map((m) => `<option value="${esc(m.id)}" ${g.owner === m.id ? 'selected' : ''}>${esc(m.initials)}</option>`).join('')}${g.owner && !memberOf(g.owner) ? `<option value="${esc(g.owner)}" selected>?</option>` : ''}</select>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span>`;
+        return `<span class="item-tools"><span class="owner-wrap ${g.owner ? 'is-set' : ''}" ${g.owner ? `style="${ownerStyle(g.owner)}"` : ''}><button type="button" class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}. Tap to change." title="${esc(ownerTitle(g.owner))}"></button>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span>`;
       }
 
       function tableHtml(shown) {
@@ -1221,6 +1220,8 @@
 
       el('people').addEventListener('click', (e) => {
         if (e.target.closest('[data-add-recipient]')) { openAddRecipient(); return; }
+        const ow = e.target.closest('[data-owner]');
+        if (ow) { const [pid, gid] = ow.dataset.owner.split(':').map(Number); cycleOwner(pid, gid); return; }
         const mb = e.target.closest('[data-more]');
         if (mb) { if (menuFor && menuFor.btn === mb) closeItemMenu(); else openItemMenu(mb); return; }
         const pv = e.target.closest('[data-priv-toggle]');
@@ -1283,7 +1284,7 @@
       // Tooltip for the assign dropdown, e.g. "Assigned to Ben Selby".
       function ownerTitle(id) {
         const m = id && memberOf(id);
-        return id ? `Assigned to ${m ? (m.name || m.initials) + (m.id === me.id ? ' (you)' : '') : 'someone no longer listed'}` : 'Not assigned. Choose who this present is for.';
+        return id ? `Assigned to ${m ? (m.name || m.initials) + (m.id === me.id ? ' (you)' : '') : 'someone no longer listed'}` : 'Not assigned. Tap to assign.';
       }
       function setOwner(pid, gid, value, quiet) {
         const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) throw new Error('gone');
@@ -1293,10 +1294,13 @@
           () => { g.owner = prev; }, "Couldn't save who it's assigned to");
         if (!quiet) { const m = value && memberOf(value); toastUndo(value ? `${g.name}: assigned to ${m ? (m.name || m.initials) : 'them'}` : `${g.name}: no longer assigned`, () => setOwner(pid, gid, prev, true)); }
       }
-      el('people').addEventListener('change', (e) => {
-        const o = e.target.closest('[data-owner]');
-        if (o) { const [pid, gid] = o.dataset.owner.split(':').map(Number); setOwner(pid, gid, o.value); return; }
-      });
+      // Tapping the assignee control steps to the next option: Not assigned -> each person -> Not assigned.
+      function cycleOwner(pid, gid) {
+        const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) return;
+        const opts = [''].concat(members.map((m) => m.id));
+        const i = opts.indexOf(g.owner || '');
+        setOwner(pid, gid, opts[(i + 1) % opts.length]);
+      }
 
       el('people').addEventListener('submit', (e) => {
         const f = e.target.closest('[data-add-gift]'); if (!f) return;
