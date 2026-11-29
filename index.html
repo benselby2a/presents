@@ -68,6 +68,8 @@
         --p1: #fbe4cf; --p1t: #a2602b;     /* Ordered */
         --p2: #d9eadf; --p2t: #3f7258;     /* Arrived */
         --p3: #dbe1f1; --p3t: #3b4a78;     /* Wrapped */
+        /* Owner colours (one per person, kept apart from the status colours) */
+        --o0: #e7dff5; --o0t: #5a3f8f; --o1: #d4ece8; --o1t: #2a6a62; --o2: #f4e8c2; --o2t: #7a5d10; --o3: #f6dcea; --o3t: #93386a; --o4: #d9e8f6; --o4t: #2e5f8f;
       }
       :root { color-scheme: light; }
       :root[data-theme="dark"] { color-scheme: dark; }
@@ -86,6 +88,7 @@
         --p1: #44331f; --p1t: #f2bc8a;
         --p2: #243a2f; --p2t: #9bd8b6;
         --p3: #29324d; --p3t: #aebdf0;
+        --o0: #33294a; --o0t: #c9b8ee; --o1: #1f3a38; --o1t: #8fd6cd; --o2: #46391a; --o2t: #efd78f; --o3: #46283a; --o3t: #f0a8cf; --o4: #213448; --o4t: #9fc9ee;
       }
       * { box-sizing: border-box; }
       button, input, select { font: inherit; -webkit-appearance: none; appearance: none; }
@@ -151,9 +154,13 @@
       .owner-wrap { position: relative; display: inline-block; width: 46px; height: 26px; margin-right: 2px; flex-shrink: 0; }
       .owner-sel { width: 100%; height: 100%; padding: 0 2px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: transparent; font-size: 0.8rem; font-weight: 400; text-align: center; text-align-last: center; cursor: pointer; }
       .owner-sel option { color: var(--text); background: var(--surface); font-weight: 400; }
-      .owner-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.7rem; font-weight: 500; color: var(--p3t); pointer-events: none; }
+      .owner-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.7rem; font-weight: 500; color: var(--oct, var(--p3t)); pointer-events: none; }
       .owner-ico { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); pointer-events: none; }
-      .owner-sel.set { background: var(--p3); border-color: transparent; }
+      .owner-wrap { --oc: var(--p3); --oct: var(--p3t); }
+      .owner-wrap.own-0 { --oc: var(--o0); --oct: var(--o0t); } .owner-wrap.own-1 { --oc: var(--o1); --oct: var(--o1t); }
+      .owner-wrap.own-2 { --oc: var(--o2); --oct: var(--o2t); } .owner-wrap.own-3 { --oc: var(--o3); --oct: var(--o3t); }
+      .owner-wrap.own-4 { --oc: var(--o4); --oct: var(--o4t); }
+      .owner-sel.set { background: var(--oc); border-color: transparent; }
       .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 30px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
       .edit-item:hover { color: var(--brand); background: var(--surface-raised); opacity: 1; }
       .edit-item.del-item { width: 28px; }
@@ -641,6 +648,7 @@
       const initialsOf = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w[0].toUpperCase()).join('') || '?';
       const nameFromEmail = (e) => { const t = String(e || '').split('@')[0].split(/[._+-]/)[0]; return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
       const memberOf = (id) => members.find((m) => m.id === id);
+      const ownerColour = (id) => { const i = [...members].sort((a, b) => (a.id < b.id ? -1 : 1)).findIndex((m) => m.id === id); return i < 0 ? 'x' : i % 5; };
       async function loadMembers() {
         const list = new Map();
         try {
@@ -957,7 +965,7 @@
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><span class="item-tools"><span class="owner-wrap ${g.owner ? 'is-set' : ''}"><select class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}" title="${esc(ownerTitle(g.owner))}" autocomplete="off"><option value="">Not assigned</option>${members.map((m) => `<option value="${esc(m.id)}" ${g.owner === m.id ? 'selected' : ''}>${esc(m.initials)}</option>`).join('')}${g.owner && !memberOf(g.owner) ? `<option value="${esc(g.owner)}" selected>?</option>` : ''}</select>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span></div></td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><span class="item-tools"><span class="owner-wrap ${g.owner ? 'is-set own-' + ownerColour(g.owner) : ''}"><select class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}" title="${esc(ownerTitle(g.owner))}" autocomplete="off"><option value="">Not assigned</option>${members.map((m) => `<option value="${esc(m.id)}" ${g.owner === m.id ? 'selected' : ''}>${esc(m.initials)}</option>`).join('')}${g.owner && !memberOf(g.owner) ? `<option value="${esc(g.owner)}" selected>?</option>` : ''}</select>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span></div></td>
               ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
