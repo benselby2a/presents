@@ -905,7 +905,7 @@
 
         const onScreen = people.filter(isShown).sort(byName);
         // Filters: Research = only gifts still at the first stage; Assigned to Me = gifts assigned to you; Outstanding = people with
-        // nothing added yet. Any combination shows whatever matches at least one. People whose presents are hidden from you can't be judged.
+        // nothing added yet. Turning on more than one shows only what matches all of them. People whose presents are hidden from you can't be judged.
         const visible = onScreen.filter((p) => !isLockedFor(p) && !isCollapsed(p));      // collapsed private rows don't count
         const counts = {
           all: visible.reduce((n, p) => n + p.gifts.length, 0),
@@ -925,9 +925,12 @@
           ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding <span class="n">${counts.none}</span></button>` : ''}`;
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
           if (isLockedFor(p) || isCollapsed(p)) return out;
-          const matching = p.gifts.filter((g) => (filters.research && g.stage === 0) || (filters.mine && g.owner && g.owner === me.id));
+          // Filters combine with AND: a present must match every gift filter that is on. "Outstanding" is about people with no
+          // presents at all, so it can only be combined with other filters by matching nothing.
+          const giftFilter = filters.research || filters.mine;
+          if (filters.none) { if (!giftFilter && !p.gifts.length) out.push(p); return out; }
+          const matching = p.gifts.filter((g) => (!filters.research || g.stage === 0) && (!filters.mine || (g.owner && g.owner === me.id)));
           if (matching.length) out.push({ ...p, gifts: matching });
-          else if (filters.none && !p.gifts.length) out.push(p);
           return out;
         }, []);
         const wrap = document.querySelector('.table-wrap');
@@ -985,7 +988,7 @@
         const body = !shown.length
           ? `<tbody class="grp"><tr><td colspan="${slotCount() + 1}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
               !dbState.loaded ? (dbState.error ? '' : 'Loading…')
-              : filters.research || filters.none ? 'Nothing matches these filters.'
+              : filters.research || filters.none || filters.mine ? 'Nothing matches these filters.'
               : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
