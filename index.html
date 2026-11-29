@@ -95,10 +95,13 @@
         background: var(--bg); color: var(--text);
       }
       /* No sideways panning on phones: nothing is allowed to be wider than the screen, and horizontal touch-drags are ignored. */
-      html, body { overflow-x: hidden; overscroll-behavior-x: none; max-width: 100%; }
+      html, body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
       body { touch-action: pan-y; }
+      @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
       .hidden { display: none !important; }
-      .app-shell { max-width: 860px; margin: 0 auto; padding: 12px 12px 32px; }
+      /* Equal gutters either side (also in landscape, where the notch / home-bar insets can differ side to side) */
+      .app-shell { max-width: 860px; margin: 0 auto; width: 100%; overflow-x: clip; padding: 12px max(12px, env(safe-area-inset-right)) 32px max(12px, env(safe-area-inset-left)); }
+      #people, .table-wrap { min-width: 0; max-width: 100%; }
       .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
       .topbar h1 { margin: 0; font-size: 1.5rem; }
       .table-wrap { background: var(--surface); border: 0; box-shadow: 0 0 0 1px var(--border); border-radius: 16px; overflow: hidden; margin: 1px 1px 13px; }
@@ -113,7 +116,7 @@
       .gift-table tbody.grp:first-of-type tr.person-row td { border-top: 0; }
 .sticky-in { position: sticky; left: 10px; width: calc(var(--vis, 100%) - 20px); box-sizing: border-box; }
       .gift-table td.item-cell { position: sticky; left: 0; z-index: 2; background: var(--surface); }
-      .gift-table td.ctr .step { width: 58px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
+      .gift-table td.ctr .step { width: calc(100% - 6px); max-width: 58px; height: 32px; min-height: 0; padding: 0 2px; font-size: 0.64rem; line-height: 1; border-radius: 7px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
       /* clear space between people so each "＋" belongs to the person ABOVE its gifts */
       .gift-table tbody.gap td { height: 16px; padding: 0; background: var(--bg); border: 0; }
       .gift-table tr.person-row td { border-top: 0 !important; padding-left: 14px !important; }
@@ -134,7 +137,8 @@
       .name-actions button.add:active { transform: scale(0.97); }
       .name-actions button.rm { color: var(--muted); font-weight: 500; }
       .name-actions button.rm:hover { color: var(--danger); text-decoration: underline; }
-      .c-dot { width: 68px; } .c-rm { width: 30px; }
+      .c-dot { width: 18.5%; } .c-rm { width: 30px; }
+      @media (min-width: 720px) { .c-dot { width: 68px; } }
       th[data-help] { cursor: help; }
       .gift-table td.item-cell { overflow-wrap: break-word; font-weight: 600; }
       @media (max-width: 380px) {
@@ -203,12 +207,12 @@
       .db-banner button { border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 0.8rem; cursor: pointer; flex-shrink: 0; }
       .filters { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0 0 12px; }
       .filters .label { flex-shrink: 0; font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-      .chip { flex: 0 1 auto; min-width: 0; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; min-height: 34px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+      .chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; min-height: 34px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
       @media (max-width: 400px) { .chip { padding: 6px 9px; gap: 4px; font-size: 0.76rem; } .chip .n { padding: 0 5px; } .filters { gap: 5px; } }
       @media (max-width: 340px) { .filters .label { display: none; } .chip { padding: 6px 7px; } }
       /* very small phones (iPhone SE-size): slimmer status chips so the table still fits without scrolling */
       @media (max-width: 359px) {
-        .c-dot { width: 58px; } .gift-table td.ctr .step { width: 52px; font-size: 0.6rem; }
+        .gift-table td.ctr .step { font-size: 0.6rem; }
         .bday-btn { width: 92px; font-size: 0.68rem; } .db-row input[type="date"] { width: 96px; }
         .db-row .avatar { display: none; }
       }
@@ -936,6 +940,21 @@
         if (w && w.clientWidth > 0) el('people').style.setProperty('--vis', w.clientWidth + 'px');    // 0 while the app is hidden behind sign-in
       }
       window.addEventListener('resize', setVisibleWidth);
+      // If iOS leaves the page zoomed in and shifted (it can after a text field takes focus), put it back to 1:1 once
+      // nothing is being typed, so the margins are equal either side again.
+      (function keepUnzoomed() {
+        const vv = window.visualViewport, meta = document.querySelector('meta[name="viewport"]');
+        if (!vv || !meta) return;
+        const base = meta.getAttribute('content');
+        const typing = () => !!(document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName));
+        const reset = () => {
+          if (vv.scale <= 1.01 || typing()) return;
+          meta.setAttribute('content', base + ', minimum-scale=1');
+          setTimeout(() => { meta.setAttribute('content', base); window.scrollTo(0, window.scrollY); }, 60);
+        };
+        vv.addEventListener('resize', () => setTimeout(reset, 80));
+        document.addEventListener('focusout', () => setTimeout(reset, 200));
+      })();
 
       // The status control always shows three statuses, so it never needs sideways scrolling. The window is centred on the
       // current status where it can be, otherwise it shows the next two (at the start) or the previous two (at the end).
