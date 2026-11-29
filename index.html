@@ -721,6 +721,7 @@
         } catch (e) {
           const code = (e && e.code) || '', msg = (e && e.message) || '';
           if (!navigator.onLine || /failed to fetch|network|load failed/i.test(msg)) dbState.error = { kind: 'network', message: msg }, renderBanner();
+          if (/assigned_user/.test(msg) && /schema cache|column/i.test(msg)) return fail('Assigning people needs the latest database update. Run the 2026-11-29 migrations in Supabase.');
           if (code === '23505') return fail(dupText || 'That already exists');
           if (code === '42501') return fail('Only the person who added them can do that');
           return fail(`${failText}${msg ? ': ' + msg : ''}`);
@@ -728,6 +729,17 @@
           inFlight--;
           if (inFlight === 0 && refreshQueued) { refreshQueued = false; scheduleRefresh(300); }
         }
+      }
+      // Insert a present. If the database hasn't had the "assigned to" update yet (no assigned_user column), add the present
+      // without the assignment instead of failing, and say what's needed.
+      async function insertGiftRow(row) {
+        let r = await sbClient.from('gifts').insert(row).select().single();
+        if (r.error && row.assigned_user && /assigned_user/.test(r.error.message || '')) {
+          const { assigned_user, ...plain } = row;
+          r = await sbClient.from('gifts').insert(plain).select().single();
+          if (!r.error) toast('Added, but assigning people needs the latest database update (run the 2026-11-29 migrations in Supabase).', 6000);
+        }
+        return r;
       }
       // Run the same update on several recipients; return the first error (if any).
       async function updateMany(list, patchFor) {
@@ -982,7 +994,7 @@
         p.gifts.splice(Math.min(index, p.gifts.length), 0, gone); render();
         gone.pending = sync(async () => {
           await ready(p);
-          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}) }).select().single();
+          return insertGiftRow({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}) });
         }, () => { p.gifts = p.gifts.filter((x) => x !== gone); }, "Couldn't restore the present").then((res) => {
           if (res && res.data) { gone.dbId = res.data.id; localIds.set(res.data.id, gone.id); }
         });
@@ -1195,7 +1207,7 @@
         p.gifts.push(g);
         g.pending = sync(async () => {
           await ready(p);
-          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR, ...(g.owner ? { assigned_user: g.owner } : {}) }).select().single();
+          return insertGiftRow({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR, ...(g.owner ? { assigned_user: g.owner } : {}) });
         }, () => { p.gifts = p.gifts.filter((x) => x !== g); }, "Couldn't add the gift").then((res) => {
           if (res && res.data) { g.dbId = res.data.id; localIds.set(res.data.id, g.id); }
         });
