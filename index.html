@@ -201,6 +201,8 @@
       @media (max-width: 420px) { .chip .n { display: none; } .filters .label { display: none; } }
       .priv-link { border: 0; background: var(--surface-raised); color: var(--muted); border-radius: 999px; padding: 3px 9px; font-size: 0.68rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
       .priv-link.on { background: var(--p0); color: var(--p0t); }
+      .priv-link .priv-act { font-weight: 900; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 2px; color: var(--text); }
+      .priv-link.on .priv-act { color: var(--p0t); }
       .filters .clear { border: 0; background: none; color: var(--brand); font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0 2px; }
       .app-foot { margin-top: 4px; }
       .app-foot .icon-btn { width: 100%; }
@@ -916,7 +918,7 @@
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
           const collapsed = isCollapsed(p);
           const privToggle = isOwner(p) && p.hidden
-            ? `<button type="button" class="priv-link ${collapsed ? 'on' : ''}" data-priv-toggle="${p.id}" aria-expanded="${!collapsed}" title="${collapsed ? 'Their presents are hidden on screen. Tap to show.' : 'Only you can see these presents. Tap to hide them on screen.'}">🔒 ${collapsed ? 'Hidden · Show' : 'Only you · Hide'}</button>` : '';
+            ? `<button type="button" class="priv-link ${collapsed ? 'on' : ''}" data-priv-toggle="${p.id}" aria-expanded="${!collapsed}" title="${collapsed ? 'Their presents are hidden on screen. Tap to show.' : 'Only you can see these presents. Tap to hide them on screen.'}">🔒 ${collapsed ? 'Hidden' : 'Only you'} · <b class="priv-act">${collapsed ? 'Show' : 'Hide'}</b></button>` : '';
           const personRow = (actions, canHide) => {
             const meta = [bday, privToggle].filter(Boolean).join(' · ');
             return `<tr class="person-row"><td colspan="${slotCount() + 1}"><div class="person-line sticky-in">
