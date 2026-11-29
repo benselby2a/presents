@@ -194,6 +194,9 @@
       .chip .n { font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--surface-raised); border-radius: 999px; padding: 0 6px; }
       .chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
       .chip[aria-pressed="true"] .n { background: transparent; color: inherit; opacity: 0.7; }
+      .priv-toggle { margin-left: auto; flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 6px 10px; min-height: 34px; font-size: 0.74rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+      .priv-toggle[aria-pressed="true"] { background: var(--p0); color: var(--p0t); border-color: transparent; }
+      @media (max-width: 420px) { .chip .n { display: none; } .filters .label { display: none; } }
       .filters .clear { border: 0; background: none; color: var(--brand); font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0 2px; }
       .app-foot { margin-top: 4px; }
       .app-foot .icon-btn { width: 100%; }
@@ -301,12 +304,6 @@
       .pick-list small { color: var(--muted); }
       .tag { font-size: 0.68rem; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 1px 6px; border-radius: 999px; margin-left: 6px; }
       .section-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin: 14px 0 4px; }
-      .as-hint { margin: 0 0 12px; color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
-      .as-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
-      .as-row:first-of-type { border-top: 0; }
-      .as-row b { flex: 0 0 52px; font-size: 1rem; }
-      .as-row select { width: 100%; min-width: 0; min-height: 40px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.9rem; }
-      .as-row small { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
       .bday-picker { display: flex; gap: 8px; margin-top: 4px; }
       .bday-picker select, .bday-picker input { min-height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.95rem; min-width: 0; }
       .bday-picker select { flex: 0 0 auto; }
@@ -398,20 +395,6 @@
         </div>
         <ul class="pick-list" id="db-list"></ul>
         <button class="icon-btn primary" type="button" id="btn-new-person" style="width:100%">＋ New person</button>
-        <button class="icon-btn" type="button" id="btn-assignees" style="width:100%;margin-top:8px">🏷 BBS / LRB: who’s who</button>
-      </div>
-    </div>
-
-    <!-- Who BBS and LRB are (links each owner code to a signed-in user) -->
-    <div class="modal center hidden" id="modal-assignees" role="dialog" aria-modal="true" aria-labelledby="as-title">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2 id="as-title">Who’s who</h2>
-          <button class="icon-btn small" type="button" data-close aria-label="Close">✕</button>
-        </div>
-        <p class="as-hint">Presents are assigned to BBS or LRB. Say which signed-in person each one is, so the app knows which presents are yours.</p>
-        <div id="as-list"></div>
-        <button class="icon-btn" type="button" data-close style="width:100%;margin-top:6px">Done</button>
       </div>
     </div>
 
@@ -476,9 +459,11 @@
 
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
-      const filters = { research: false, none: false };
-      let assignees = [];      // rows from presents.assignees: which signed-in user each code stands for
-      const OWNERS = ['BBS', 'LRB'];        // who a present can be assigned to
+      const filters = { research: false, none: false, mine: false };
+      // Hide private rows (recipients whose presents are private) from view, e.g. when someone's looking over your shoulder.
+      // Remembered in this browser.
+      let hidePrivate = false;
+      try { hidePrivate = localStorage.getItem('mpt-hide-private') === '1'; } catch (e) {}
       const STAGE_HELP = [
         'Still deciding what to get. Ideas and price checking.',
         'Bought or ordered, waiting for it to arrive.',
@@ -634,14 +619,21 @@
       const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people') && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT'));
       function scheduleRefresh(ms) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => loadAll(), ms); }
 
-      // Who BBS / LRB are. Optional: if the table isn't there yet this just stays empty.
-      async function loadAssignees() {
+      // The people a present can be assigned to: the household members the finance app already lists (by name).
+      // Shown as initials ("Ben Selby" -> "BS"). If that list isn't readable, just you.
+      let members = [];
+      const initialsOf = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w[0].toUpperCase()).join('') || '?';
+      const nameFromEmail = (e) => { const t = String(e || '').split('@')[0].split(/[._+-]/)[0]; return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
+      const memberOf = (id) => members.find((m) => m.id === id);
+      async function loadMembers() {
+        const list = new Map();
         try {
-          const r = await sbClient.from('assignees').select('*');
-          if (r.error) throw r.error;
-          assignees = (r.data || []).filter((a) => OWNERS.includes(a.code));
-          render(); if (!el('modal-assignees').classList.contains('hidden')) renderAssignees();
-        } catch (e) { assignees = []; }
+          const r = await sbClient.schema('finance_app').from('household_members').select('user_id,display_name,is_active');
+          (r.data || []).forEach((m) => { if (m.is_active !== false && m.user_id) list.set(m.user_id, { id: m.user_id, name: m.display_name || '' }); });
+        } catch (e) { /* not readable: only you are offered */ }
+        if (me.id && !list.has(me.id)) list.set(me.id, { id: me.id, name: nameFromEmail(me.email) });
+        members = [...list.values()].map((m) => ({ ...m, initials: initialsOf(m.name) })).sort((a, b) => (a.id === me.id ? -1 : b.id === me.id ? 1 : a.name.localeCompare(b.name)));
+        render();
       }
       const giftRank = new Map();      // gift id -> position at first load
       async function loadAll() {
@@ -660,7 +652,7 @@
           const byRecipient = new Map();
           (gifts.data || []).forEach((g) => {
             const arr = byRecipient.get(g.recipient_id) || [];
-            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), owner: OWNERS.includes(g.assigned_to) ? g.assigned_to : '' });
+            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), owner: g.assigned_user || '' });
             byRecipient.set(g.recipient_id, arr);
           });
           // Order each person's presents by status (Research first, Wrapped last) when the app loads. Later refreshes keep
@@ -672,7 +664,7 @@
           });
           people.splice(0, people.length, ...(rec.data || []).map((r) => personFromRow(r, byRecipient.get(r.id) || [])));
           dbState.loaded = true; dbState.error = null;
-          loadAssignees();
+          loadMembers();
           hideIdle();
         } catch (e) {
           dbState.error = classifyError(e);
@@ -847,23 +839,34 @@
           : '';
         box.classList.toggle('collapsed', !suggestOpen);
 
-        const onScreen = people.filter(isShown).sort(byName);
-        // Filters: Research = only gifts still at the first stage; No gifts = people with nothing added yet.
-        // Both on = either. People whose presents are hidden from you can't be judged, so they drop out while filtering.
+        const allOnScreen = people.filter(isShown).sort(byName);
+        const onScreen = hidePrivate ? allOnScreen.filter((p) => !p.hidden) : allOnScreen;
+        const privateCount = allOnScreen.filter((p) => p.hidden).length;
+        // Filters: Research = only gifts still at the first stage; Assigned to Me = gifts assigned to you; Outstanding = people with
+        // nothing added yet. Any combination shows whatever matches at least one. People whose presents are hidden from you can't be judged.
         const visible = onScreen.filter((p) => !isLockedFor(p));
-        const counts = { all: visible.reduce((n, p) => n + p.gifts.length, 0), research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0), none: visible.filter((p) => !p.gifts.length).length };
-        const filtering = filters.research || filters.none;
+        const counts = {
+          all: visible.reduce((n, p) => n + p.gifts.length, 0),
+          research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0),
+          mine: visible.reduce((n, p) => n + p.gifts.filter((g) => g.owner && g.owner === me.id).length, 0),
+          none: visible.filter((p) => !p.gifts.length).length,
+        };
+        const filtering = filters.research || filters.none || filters.mine;
         // Only offer a filter while something matches it (an active one stays so it can be switched off).
-        const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none;
-        el('filters').classList.toggle('hidden', !showResearch && !showNone);
-        el('filters').innerHTML = (!showResearch && !showNone) ? '' : `<span class="label">Filter</span>
+        const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none, showMine = counts.mine > 0 || filters.mine;
+        const showPriv = privateCount > 0 || hidePrivate;
+        const anyChip = showResearch || showNone || showMine;
+        el('filters').classList.toggle('hidden', !anyChip && !showPriv);
+        el('filters').innerHTML = (!anyChip && !showPriv) ? '' : `${anyChip ? `<span class="label">Filter</span>
           <button type="button" class="chip" data-filter="clear" aria-pressed="${!filtering}">All <span class="n">${counts.all}</span></button>
+          ${showMine ? `<button type="button" class="chip" data-filter="mine" aria-pressed="${filters.mine}">Assigned to Me <span class="n">${counts.mine}</span></button>` : ''}
           ${showResearch ? `<button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Research <span class="n">${counts.research}</span></button>` : ''}
-          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding <span class="n">${counts.none}</span></button>` : ''}`;
+          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding <span class="n">${counts.none}</span></button>` : ''}` : ''}
+          ${showPriv ? `<button type="button" class="priv-toggle" data-priv aria-pressed="${hidePrivate}" title="${hidePrivate ? 'Private recipients are hidden. Tap to show them.' : 'Tap to hide private recipients from the screen.'}"><span aria-hidden="true">${hidePrivate ? '🔒' : '🔓'}</span> ${hidePrivate ? 'Private hidden' : 'Private'}</button>` : ''}`;
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
           if (isLockedFor(p)) return out;
-          const research = filters.research ? p.gifts.filter((g) => g.stage === 0) : [];
-          if (research.length) out.push({ ...p, gifts: research });
+          const matching = p.gifts.filter((g) => (filters.research && g.stage === 0) || (filters.mine && g.owner && g.owner === me.id));
+          if (matching.length) out.push({ ...p, gifts: matching });
           else if (filters.none && !p.gifts.length) out.push(p);
           return out;
         }, []);
@@ -927,7 +930,7 @@
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><span class="item-tools"><select class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}" title="${esc(ownerTitle(g.owner))}" autocomplete="off"><option value="">–</option>${OWNERS.map((o) => `<option value="${o}" ${g.owner === o ? 'selected' : ''}>${o}</option>`).join('')}</select><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span></div></td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><span class="item-tools"><select class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}" title="${esc(ownerTitle(g.owner))}" autocomplete="off"><option value="">–</option>${members.map((m) => `<option value="${esc(m.id)}" ${g.owner === m.id ? 'selected' : ''}>${esc(m.initials)}</option>`).join('')}${g.owner && !memberOf(g.owner) ? `<option value="${esc(g.owner)}" selected>?</option>` : ''}</select><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span></div></td>
               ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -964,7 +967,7 @@
         p.gifts.splice(Math.min(index, p.gifts.length), 0, gone); render();
         gone.pending = sync(async () => {
           await ready(p);
-          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_to: gone.owner } : {}) }).select().single();
+          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}) }).select().single();
         }, () => { p.gifts = p.gifts.filter((x) => x !== gone); }, "Couldn't restore the present").then((res) => {
           if (res && res.data) { gone.dbId = res.data.id; localIds.set(res.data.id, gone.id); }
         });
@@ -1081,8 +1084,13 @@
       });
 
       el('filters').addEventListener('click', (e) => {
+        if (e.target.closest('[data-priv]')) {
+          hidePrivate = !hidePrivate;
+          try { localStorage.setItem('mpt-hide-private', hidePrivate ? '1' : '0'); } catch (err) {}
+          render(); return;
+        }
         const f = e.target.closest('[data-filter]'); if (!f) return;
-        if (f.dataset.filter === 'clear') { filters.research = false; filters.none = false; }
+        if (f.dataset.filter === 'clear') { filters.research = false; filters.none = false; filters.mine = false; }
         else filters[f.dataset.filter] = !filters[f.dataset.filter];
         render();
       });
@@ -1148,20 +1156,18 @@
         render();
       });
 
-      // Tooltip for the assign dropdown, e.g. "Assigned to BBS (Ben)".
-      function ownerTitle(code) {
-        const who = (c) => { const a = assignees.find((x) => x.code === c); return a && a.user_id ? (a.display_name || a.user_email || 'linked') : ''; };
-        const mine = (assignees.find((a) => a.user_id && a.user_id === me.id) || {}).code;
-        const label = (c) => `${c}${who(c) ? ' (' + who(c) + (c === mine ? ', you' : '') + ')' : ''}`;
-        return code ? `Assigned to ${label(code)}. Choose BBS or LRB.` : `Not assigned. BBS = ${who('BBS') || 'not linked'}, LRB = ${who('LRB') || 'not linked'}.`;
+      // Tooltip for the assign dropdown, e.g. "Assigned to Ben Selby".
+      function ownerTitle(id) {
+        const m = id && memberOf(id);
+        return id ? `Assigned to ${m ? (m.name || m.initials) + (m.id === me.id ? ' (you)' : '') : 'someone no longer listed'}` : 'Not assigned. Choose who this present is for.';
       }
       function setOwner(pid, gid, value, quiet) {
         const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) throw new Error('gone');
         const prev = g.owner || ''; if (prev === value) return;
         g.owner = value; render();
-        sync(async () => { await ready(g); return sbClient.from('gifts').update({ assigned_to: value || null }).eq('id', g.dbId); },
+        sync(async () => { await ready(g); return sbClient.from('gifts').update({ assigned_user: value || null }).eq('id', g.dbId); },
           () => { g.owner = prev; }, "Couldn't save who it's assigned to");
-        if (!quiet) toastUndo(value ? `${g.name}: assigned to ${value}` : `${g.name}: no longer assigned`, () => setOwner(pid, gid, prev, true));
+        if (!quiet) { const m = value && memberOf(value); toastUndo(value ? `${g.name}: assigned to ${m ? (m.name || m.initials) : 'them'}` : `${g.name}: no longer assigned`, () => setOwner(pid, gid, prev, true)); }
       }
       el('people').addEventListener('change', (e) => {
         const o = e.target.closest('[data-owner]');
@@ -1312,77 +1318,13 @@
           if (r.error) return r;
           p.dbId = r.data.id; localIds.set(r.data.id, p.id); p.addedBy = r.data.added_by; p.addedByEmail = r.data.added_by_email || me.email;
           if (saved.length) {
-            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_to ? { assigned_to: x.assigned_to } : {}), created_at: x.created_at })));
+            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_user ? { assigned_user: x.assigned_user } : {}), created_at: x.created_at })));
             if (g.error) return g;
           }
           scheduleRefresh(600);
           return r;
         }, () => { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); }, "Couldn't restore them", `${p.name} is already in your Recipients list`);
       }
-
-      /* Who's who: link BBS and LRB to signed-in users */
-      const nameFromEmail = (e) => { const t = String(e || '').split('@')[0].split(/[._+-]/)[0]; return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
-      let knownUsers = [];
-      async function loadKnownUsers() {
-        const users = new Map();
-        if (me.id) users.set(me.id, { id: me.id, email: me.email, name: nameFromEmail(me.email), label: `Me (${me.email})` });
-        try {                                                   // the finance app already lists the household's people by name
-          const r = await sbClient.schema('finance_app').from('household_members').select('user_id,display_name,is_active');
-          (r.data || []).forEach((m) => {
-            if (m.is_active === false) return;
-            if (users.has(m.user_id)) { const u = users.get(m.user_id); if (m.display_name) { u.name = m.display_name; u.label = `Me (${m.display_name})`; } }
-            else users.set(m.user_id, { id: m.user_id, email: '', name: m.display_name || '', label: m.display_name || 'Household member' });
-          });
-        } catch (e) { /* not available: only "me" and whoever is already linked are offered */ }
-        assignees.forEach((a) => { if (a.user_id && !users.has(a.user_id)) users.set(a.user_id, { id: a.user_id, email: a.user_email || '', name: a.display_name || '', label: a.display_name || a.user_email || 'Linked user' }); });
-        knownUsers = [...users.values()];
-      }
-      function renderAssignees() {
-        el('as-list').innerHTML = OWNERS.map((code) => {
-          const row = assignees.find((a) => a.code === code) || { code };
-          const youAre = row.user_id && row.user_id === me.id;
-          return `<div class="as-row"><b>${code}</b>
-            <span style="flex:1;min-width:0"><select data-assignee="${code}" aria-label="Who is ${code}">
-              <option value="">Not linked</option>${knownUsers.map((u) => `<option value="${esc(u.id)}" ${row.user_id === u.id ? 'selected' : ''}>${esc(u.label)}</option>`).join('')}
-            </select>${youAre ? '<small>That’s you</small>' : ''}</span></div>`;
-        }).join('');
-      }
-      // Both rows are written together (clear, then set) so moving someone between codes never trips the "one person, one code" rule.
-      async function writeAssignees(state) {
-        for (const st of state) {
-          const r = await sbClient.from('assignees').update({ user_id: null, user_email: null, display_name: null }).eq('code', st.code);
-          if (r.error) return r;
-        }
-        for (const st of state) {
-          if (!st.user_id) continue;
-          const r = await sbClient.from('assignees').update({ user_id: st.user_id, user_email: st.user_email || null, display_name: st.display_name || null }).eq('code', st.code);
-          if (r.error) return r;
-        }
-        return {};
-      }
-      function setAssignee(code, userId, quiet) {
-        const row = assignees.find((a) => a.code === code), other = assignees.find((a) => a.code !== code);
-        if (!row) { toast('Run the latest database update (supabase/schema.sql) first', 3500); renderAssignees(); return; }
-        const before = assignees.map((a) => ({ ...a }));
-        const u = knownUsers.find((x) => x.id === userId);
-        if (other && userId && other.user_id === userId) Object.assign(other, { user_id: null, user_email: null, display_name: null });   // one person can only be one code
-        Object.assign(row, { user_id: userId || null, user_email: userId ? ((u && u.email) || null) : null, display_name: userId ? ((u && u.name) || null) : null });
-        const after = assignees.map((a) => ({ ...a }));
-        render(); renderAssignees();
-        sync(() => writeAssignees(after), () => { assignees = before; render(); renderAssignees(); }, "Couldn't save who's who");
-        if (!quiet) toastUndo(userId ? `${code} is ${(u && (u.name || u.email)) || 'linked'}` : `${code} unlinked`, () => {
-          assignees = before.map((a) => ({ ...a })); render(); renderAssignees();
-          sync(() => writeAssignees(before), () => loadAssignees(), "Couldn't undo that");
-        });
-      }
-      el('as-list').addEventListener('change', (e) => {
-        const sel = e.target.closest('[data-assignee]'); if (!sel) return;
-        setAssignee(sel.dataset.assignee, sel.value);
-      });
-      el('btn-assignees').addEventListener('click', async () => {
-        open('modal-assignees'); renderAssignees();
-        await loadKnownUsers(); await loadAssignees(); renderAssignees();
-      });
 
       /* Add / edit person form */
       let editing = null, addToScreen = false;

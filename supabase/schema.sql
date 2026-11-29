@@ -87,8 +87,8 @@ create table if not exists presents.gifts (
   -- Optional link to the item (shop page etc.).
   url text check (url is null or (char_length(url) <= 500 and url ~* '^https?://')),
 
-  -- Who the present is "owned" by: BBS or LRB (blank = not assigned yet).
-  assigned_to text check (assigned_to is null or assigned_to in ('BBS', 'LRB')),
+  -- Who the present is assigned to: a signed-in user (the finance app's household_members lists them by name).
+  assigned_user uuid references auth.users(id) on delete set null,
   for_year smallint not null default (extract(year from now())::smallint),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -97,21 +97,10 @@ create table if not exists presents.gifts (
 
 -- (for databases created before the link column existed)
 alter table presents.gifts add column if not exists url text;
-alter table presents.gifts add column if not exists assigned_to text;
-do $$
-begin
-  alter table presents.gifts add constraint gifts_assigned_to_check
-    check (assigned_to is null or assigned_to in ('BBS', 'LRB'));
-exception
-  when duplicate_object then null;
-end $$;
-do $$
-begin
-  alter table presents.gifts add constraint gifts_url_check
-    check (url is null or (char_length(url) <= 500 and url ~* '^https?://'));
-exception
-  when duplicate_object then null;
-end $$;
+alter table presents.gifts add column if not exists assigned_user uuid references auth.users(id) on delete set null;
+-- earlier versions used BBS/LRB codes: no longer needed
+alter table presents.gifts drop column if exists assigned_to;
+drop table if exists presents.assignees;
 
 create index if not exists gifts_recipient_year_idx on presents.gifts (recipient_id, for_year);
 create index if not exists gifts_stage_idx on presents.gifts (stage);
@@ -182,29 +171,6 @@ create trigger gifts_touch before insert or update on presents.gifts
 
 
 -- ---------------------------------------------------------------------------
--- Assignees: which signed-in user each owner code (BBS / LRB) stands for.
--- Exactly two fixed rows. Presents carry the code (gifts.assigned_to); this table says who that is, so the
--- app can tell which presents are "mine". Either of you can link or unlink either code.
--- (The finance app already keeps a user -> display name list in finance_app.household_members; the app offers
--- those people as choices, but this table stands alone and doesn't depend on that app.)
--- ---------------------------------------------------------------------------
-create table if not exists presents.assignees (
-  code text primary key check (code in ('BBS', 'LRB')),
-  user_id uuid,
-  user_email text,
-  display_name text,
-  updated_at timestamptz not null default now(),
-  updated_by text
-);
-insert into presents.assignees (code) values ('BBS'), ('LRB') on conflict (code) do nothing;
--- one person can't be both codes
-create unique index if not exists assignees_user_unique on presents.assignees (user_id) where user_id is not null;
-
-drop trigger if exists assignees_touch on presents.assignees;
-create trigger assignees_touch before update on presents.assignees
-  for each row execute function presents.touch_row();
-
--- ---------------------------------------------------------------------------
 -- Row level security. Everything is `to authenticated`: no login, no data.
 -- ---------------------------------------------------------------------------
 alter table presents.recipients enable row level security;
@@ -250,25 +216,11 @@ create policy "write visible gifts" on presents.gifts
     where r.id = gifts.recipient_id and (not r.hidden or r.added_by = auth.uid())
   ));
 
--- Assignees: both of you can read and change the two fixed rows (no adding or deleting rows).
-alter table presents.assignees enable row level security;
-drop policy if exists "authenticated read assignees" on presents.assignees;
-create policy "authenticated read assignees" on presents.assignees for select to authenticated using (true);
-drop policy if exists "authenticated update assignees" on presents.assignees;
-create policy "authenticated update assignees" on presents.assignees for update to authenticated using (true) with check (true);
-
 grant select, insert, update, delete on all tables in schema presents to authenticated, service_role;
 revoke all on all tables in schema presents from anon;
 revoke usage on schema presents from anon;
 
 -- Realtime so the other person's changes appear straight away (it respects the policies above).
-do $$
-begin
-  alter publication supabase_realtime add table presents.assignees;
-exception
-  when duplicate_object then null;
-end $$;
-
 do $$
 begin
   alter publication supabase_realtime add table presents.recipients;
