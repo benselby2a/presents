@@ -157,14 +157,30 @@
       .owner-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.7rem; font-weight: 500; color: var(--oct, var(--p3t)); pointer-events: none; }
       .owner-ico { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); pointer-events: none; }
       .owner-wrap { --oc: var(--p3); --oct: var(--p3t); }
-      .owner-wrap.own-0 { --oc: var(--o0); --oct: var(--o0t); } .owner-wrap.own-1 { --oc: var(--o1); --oct: var(--o1t); }
-      .owner-wrap.own-2 { --oc: var(--o2); --oct: var(--o2t); } .owner-wrap.own-3 { --oc: var(--o3); --oct: var(--o3t); }
-      .owner-wrap.own-4 { --oc: var(--o4); --oct: var(--o4t); }
+      .own-0 { --oc: var(--o0); --oct: var(--o0t); } .own-1 { --oc: var(--o1); --oct: var(--o1t); }
+      .own-2 { --oc: var(--o2); --oct: var(--o2t); } .own-3 { --oc: var(--o3); --oct: var(--o3t); }
+      .own-4 { --oc: var(--o4); --oct: var(--o4t); }
       .owner-sel.set { background: var(--oc); border-color: transparent; }
       .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 30px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
       .edit-item:hover { color: var(--brand); background: var(--surface-raised); opacity: 1; }
       .edit-item.del-item { width: 28px; }
       .edit-item.del-item:hover { color: var(--danger); }
+      /* phones: a single "⋯" button beside the name; a coloured dot shows who it's assigned to */
+      .more-btn { position: relative; flex-shrink: 0; align-self: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 1.3rem; line-height: 1; letter-spacing: -1px; cursor: pointer; display: inline-grid; place-items: center; padding: 0 0 6px; }
+      .more-btn:active { background: var(--surface-raised); }
+      .more-dot { position: absolute; top: 0; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--oct, var(--p3t)); box-shadow: 0 0 0 2px var(--surface); }
+      .item-menu { position: fixed; z-index: 35; width: 236px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 6px; box-shadow: 0 12px 30px rgb(0 0 0 / 0.22); }
+      .item-menu.hidden { display: none; }
+      .im-title { padding: 6px 10px 2px; font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .im-label { padding: 2px 10px 4px; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+      .im-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 0.92rem; font-weight: 400; text-align: left; cursor: pointer; }
+      .im-item:active { background: var(--surface-raised); }
+      .im-item[aria-checked="true"] { background: var(--surface-raised); }
+      .im-item.danger { color: var(--danger); }
+      .im-chip { flex: 0 0 30px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 0.7rem; background: var(--oc, var(--surface-raised)); color: var(--oct, var(--muted)); }
+      .im-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .im-check { color: var(--muted); }
+      .item-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
       .item-edit { width: 100%; min-height: 34px; padding: 4px 8px; border: 1px solid var(--brand); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; }
       .gift-table th.ctr { text-align: center; padding-left: 2px; padding-right: 2px; }
       .gift-table .muted { color: var(--muted); font-weight: 500; }
@@ -471,6 +487,8 @@
       </div>
     </div>
 
+    <div class="item-menu hidden" id="item-menu" role="menu"></div>
+
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
       const filters = { research: false, none: false, mine: false };
@@ -639,7 +657,7 @@
       el('db-banner').addEventListener('click', (e) => { if (e.target.closest('[data-db-retry]')) loadAll(); });
 
       // Don't redraw underneath something the user is in the middle of (a drag, an inline rename, typing a gift).
-      const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people') && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT'));
+      const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit, #item-menu:not(.hidden)') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people') && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT'));
       function scheduleRefresh(ms) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => loadAll(), ms); }
 
       // The people a present can be assigned to: the household members the finance app already lists (by name).
@@ -929,6 +947,15 @@
         return `<td class="ctr st ${edge}"><button type="button" class="step s${k} ${g.stage === k ? 'on' : ''} ${k < g.stage ? 'past' : ''} ${k > g.stage + 1 ? 'far' : ''}" data-stage="${p.id}:${g.id}:${k}" aria-pressed="${g.stage === k}" aria-label="${st}: ${esc(g.name)}" title="${st}: ${STAGE_HELP[k]}${g.stage === k ? ' (drag to change)' : ''}">${st}</button></td>`;
       }
 
+      // The controls beside a present's name. Wide screens: the assign dropdown, pencil and bin inline. Phones: one "⋯" button
+      // (it opens a small menu), so the name, the button and the status chips all stay on one row.
+      function itemTools(p, g) {
+        if (!wideQuery.matches) {
+          return `<button type="button" class="more-btn" data-more="${p.id}:${g.id}" aria-haspopup="menu" aria-label="Assign, edit or delete ${esc(g.name)}" title="Assign, edit or delete">⋯${g.owner ? `<i class="more-dot own-${ownerColour(g.owner)}"></i>` : ''}</button>`;
+        }
+        return `<span class="item-tools"><span class="owner-wrap ${g.owner ? 'is-set own-' + ownerColour(g.owner) : ''}"><select class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}" title="${esc(ownerTitle(g.owner))}" autocomplete="off"><option value="">Not assigned</option>${members.map((m) => `<option value="${esc(m.id)}" ${g.owner === m.id ? 'selected' : ''}>${esc(m.initials)}</option>`).join('')}${g.owner && !memberOf(g.owner) ? `<option value="${esc(g.owner)}" selected>?</option>` : ''}</select>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span>`;
+      }
+
       function tableHtml(shown) {
         const body = !shown.length
           ? `<tbody class="grp"><tr><td colspan="${slotCount() + 1}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
@@ -965,7 +992,7 @@
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><span class="item-tools"><span class="owner-wrap ${g.owner ? 'is-set own-' + ownerColour(g.owner) : ''}"><select class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}" title="${esc(ownerTitle(g.owner))}" autocomplete="off"><option value="">Not assigned</option>${members.map((m) => `<option value="${esc(m.id)}" ${g.owner === m.id ? 'selected' : ''}>${esc(m.initials)}</option>`).join('')}${g.owner && !memberOf(g.owner) ? `<option value="${esc(g.owner)}" selected>?</option>` : ''}</select>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span></div></td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span>${itemTools(p, g)}</div></td>
               ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -989,6 +1016,13 @@
         });
       }
 
+      function confirmDeleteGift(pid, gid) {
+        const p = find(pid), gone = p && p.gifts.find((g) => g.id === gid); if (!gone) return;
+        confirmBox(`Delete “${gone.name}”?`, `This removes the present for ${p.name}.`, 'Delete', () => {
+          const i = removeGift(p, gone);
+          if (i >= 0) toastUndo(`Deleted ${gone.name}`, () => restoreGift(p, gone, i));
+        });
+      }
       // Take a present off the list (and out of the database). Used by Delete and by undoing an Add.
       function removeGift(p, g, failText) {
         const i = p.gifts.indexOf(g); if (i < 0) return i;
@@ -1060,6 +1094,40 @@
         thumb.addEventListener('pointercancel', end);
       });
 
+      /* The "⋯" menu (phones): assign, edit the name, delete. */
+      const PERSON_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>';
+      const TRASH_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+      let menuFor = null;
+      const menuEl = () => el('item-menu');
+      function closeItemMenu() { menuEl().classList.add('hidden'); menuFor = null; }
+      function openItemMenu(btn) {
+        const [pid, gid] = btn.dataset.more.split(':').map(Number);
+        const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) return;
+        menuFor = { pid, gid, btn };
+        const opts = [{ v: '', label: 'Not assigned' }, ...members.map((m) => ({ v: m.id, label: (m.name || m.initials) + (m.id === me.id ? ' (you)' : ''), ini: m.initials, col: ownerColour(m.id) }))];
+        const cur = g.owner || '';
+        menuEl().innerHTML = `<div class="im-title">${esc(g.name)}</div><div class="im-label">Assign to</div>`
+          + opts.map((o) => `<button type="button" role="menuitemradio" aria-checked="${cur === o.v}" class="im-item" data-im-assign="${esc(o.v)}"><span class="im-chip ${o.v ? 'own-' + o.col : ''}">${o.v ? esc(o.ini) : PERSON_SVG}</span><span class="im-text">${esc(o.label)}</span><span class="im-check" aria-hidden="true">${cur === o.v ? '✓' : ''}</span></button>`).join('')
+          + `<hr><button type="button" role="menuitem" class="im-item" data-im-edit><span class="im-chip">✎</span><span class="im-text">Edit name</span></button>`
+          + `<button type="button" role="menuitem" class="im-item danger" data-im-del><span class="im-chip">${TRASH_SVG}</span><span class="im-text">Delete</span></button>`;
+        const m = menuEl(); m.classList.remove('hidden');
+        const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+        let left = Math.min(Math.max(8, r.left - 6), window.innerWidth - mw - 8);
+        let top = r.bottom + 4; if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+        m.style.left = left + 'px'; m.style.top = top + 'px';
+      }
+      el('item-menu').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b || !menuFor) return;
+        const { pid, gid, btn } = menuFor;
+        if (b.dataset.imAssign !== undefined) { closeItemMenu(); setOwner(pid, gid, b.dataset.imAssign); return; }
+        if (b.hasAttribute('data-im-edit')) { const cell = btn.closest('td'); closeItemMenu(); startEditGift({ dataset: { editGift: `${pid}:${gid}` }, closest: () => cell }); return; }
+        if (b.hasAttribute('data-im-del')) { closeItemMenu(); confirmDeleteGift(pid, gid); }
+      });
+      document.addEventListener('pointerdown', (e) => { if (menuFor && !e.target.closest('#item-menu') && !e.target.closest('[data-more]')) closeItemMenu(); }, true);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuFor) closeItemMenu(); });
+      window.addEventListener('resize', () => { if (menuFor) closeItemMenu(); });
+      window.addEventListener('scroll', () => { if (menuFor) closeItemMenu(); }, true);
+
       /* Inline rename: the ✎ turns the name into a text box. Enter or tapping away saves, Esc cancels. */
       function startEditGift(btn) {
         const [pid, gid] = btn.dataset.editGift.split(':').map(Number);
@@ -1127,6 +1195,8 @@
 
       el('people').addEventListener('click', (e) => {
         if (e.target.closest('[data-add-recipient]')) { openAddRecipient(); return; }
+        const mb = e.target.closest('[data-more]');
+        if (mb) { if (menuFor && menuFor.btn === mb) closeItemMenu(); else openItemMenu(mb); return; }
         const pv = e.target.closest('[data-priv-toggle]');
         if (pv) { toggleCollapsed(find(pv.dataset.privToggle)); return; }
         const hp = e.target.closest('[data-hide-person]');
@@ -1158,11 +1228,7 @@
           setStage(pid, gid, st);
         } else if (t.dataset.delGift) {
           const [pid, gid] = t.dataset.delGift.split(':').map(Number);
-          const p = find(pid), gone = p.gifts.find((g) => g.id === gid);
-          confirmBox(`Delete “${gone.name}”?`, `This removes the present for ${p.name}.`, 'Delete', () => {
-            const i = removeGift(p, gone);
-            if (i >= 0) toastUndo(`Deleted ${gone.name}`, () => restoreGift(p, gone, i));
-          });
+          confirmDeleteGift(pid, gid);
           return;
         } else if (t.dataset.remove) {
           const p = find(t.dataset.remove);
