@@ -180,6 +180,30 @@ drop trigger if exists gifts_touch on presents.gifts;
 create trigger gifts_touch before insert or update on presents.gifts
   for each row execute function presents.touch_row();
 
+
+-- ---------------------------------------------------------------------------
+-- Assignees: which signed-in user each owner code (BBS / LRB) stands for.
+-- Exactly two fixed rows. Presents carry the code (gifts.assigned_to); this table says who that is, so the
+-- app can tell which presents are "mine". Either of you can link or unlink either code.
+-- (The finance app already keeps a user -> display name list in finance_app.household_members; the app offers
+-- those people as choices, but this table stands alone and doesn't depend on that app.)
+-- ---------------------------------------------------------------------------
+create table if not exists presents.assignees (
+  code text primary key check (code in ('BBS', 'LRB')),
+  user_id uuid,
+  user_email text,
+  display_name text,
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+insert into presents.assignees (code) values ('BBS'), ('LRB') on conflict (code) do nothing;
+-- one person can't be both codes
+create unique index if not exists assignees_user_unique on presents.assignees (user_id) where user_id is not null;
+
+drop trigger if exists assignees_touch on presents.assignees;
+create trigger assignees_touch before update on presents.assignees
+  for each row execute function presents.touch_row();
+
 -- ---------------------------------------------------------------------------
 -- Row level security. Everything is `to authenticated`: no login, no data.
 -- ---------------------------------------------------------------------------
@@ -226,11 +250,25 @@ create policy "write visible gifts" on presents.gifts
     where r.id = gifts.recipient_id and (not r.hidden or r.added_by = auth.uid())
   ));
 
+-- Assignees: both of you can read and change the two fixed rows (no adding or deleting rows).
+alter table presents.assignees enable row level security;
+drop policy if exists "authenticated read assignees" on presents.assignees;
+create policy "authenticated read assignees" on presents.assignees for select to authenticated using (true);
+drop policy if exists "authenticated update assignees" on presents.assignees;
+create policy "authenticated update assignees" on presents.assignees for update to authenticated using (true) with check (true);
+
 grant select, insert, update, delete on all tables in schema presents to authenticated, service_role;
 revoke all on all tables in schema presents from anon;
 revoke usage on schema presents from anon;
 
 -- Realtime so the other person's changes appear straight away (it respects the policies above).
+do $$
+begin
+  alter publication supabase_realtime add table presents.assignees;
+exception
+  when duplicate_object then null;
+end $$;
+
 do $$
 begin
   alter publication supabase_realtime add table presents.recipients;
