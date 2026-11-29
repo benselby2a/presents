@@ -144,8 +144,11 @@
       .gift-table td.ctr { text-align: center; vertical-align: middle; padding-left: 2px; padding-right: 2px; }
       .gift-table td.item-cell { text-align: left; vertical-align: middle; }
       /* The status area of each row is tinted by the current status; the item name column stays plain. */
-      .item-wrap { display: flex; align-items: center; gap: 4px; }
-      .item-name { flex: 1; min-width: 0; }
+      .item-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+      .item-name { flex: 1 1 84px; min-width: 0; }
+      .item-tools { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+      .owner-sel { width: 46px; height: 26px; padding: 0 2px; margin-right: 2px; border: 1px dashed var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.66rem; font-weight: 800; text-align: center; text-align-last: center; cursor: pointer; }
+      .owner-sel.set { border-style: solid; background: var(--p3); color: var(--p3t); border-color: transparent; }
       .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 30px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
       .edit-item:hover { color: var(--brand); background: var(--surface-raised); opacity: 1; }
       .edit-item.del-item { width: 28px; }
@@ -454,6 +457,7 @@
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
       const filters = { research: false, none: false };
+      const OWNERS = ['BBS', 'LRB'];        // who a present can be assigned to
       const STAGE_HELP = [
         'Still deciding what to get. Ideas and price checking.',
         'Bought or ordered, waiting for it to arrive.',
@@ -606,7 +610,7 @@
       el('db-banner').addEventListener('click', (e) => { if (e.target.closest('[data-db-retry]')) loadAll(); });
 
       // Don't redraw underneath something the user is in the middle of (a drag, an inline rename, typing a gift).
-      const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people') && document.activeElement.tagName === 'INPUT');
+      const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people') && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT'));
       function scheduleRefresh(ms) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => loadAll(), ms); }
 
       const giftRank = new Map();      // gift id -> position at first load
@@ -626,7 +630,7 @@
           const byRecipient = new Map();
           (gifts.data || []).forEach((g) => {
             const arr = byRecipient.get(g.recipient_id) || [];
-            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)) });
+            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), owner: OWNERS.includes(g.assigned_to) ? g.assigned_to : '' });
             byRecipient.set(g.recipient_id, arr);
           });
           // Order each person's presents by status (Research first, Wrapped last) when the app loads. Later refreshes keep
@@ -892,7 +896,7 @@
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div></td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span><span class="item-tools"><select class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}" title="Assign to BBS or LRB" autocomplete="off"><option value="">–</option>${OWNERS.map((o) => `<option value="${o}" ${g.owner === o ? 'selected' : ''}>${o}</option>`).join('')}</select><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span></div></td>
               ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -929,7 +933,7 @@
         p.gifts.splice(Math.min(index, p.gifts.length), 0, gone); render();
         gone.pending = sync(async () => {
           await ready(p);
-          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR }).select().single();
+          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_to: gone.owner } : {}) }).select().single();
         }, () => { p.gifts = p.gifts.filter((x) => x !== gone); }, "Couldn't restore the present").then((res) => {
           if (res && res.data) { gone.dbId = res.data.id; localIds.set(res.data.id, gone.id); }
         });
@@ -1113,7 +1117,17 @@
         render();
       });
 
+      function setOwner(pid, gid, value, quiet) {
+        const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) throw new Error('gone');
+        const prev = g.owner || ''; if (prev === value) return;
+        g.owner = value; render();
+        sync(async () => { await ready(g); return sbClient.from('gifts').update({ assigned_to: value || null }).eq('id', g.dbId); },
+          () => { g.owner = prev; }, "Couldn't save who it's assigned to");
+        if (!quiet) toastUndo(value ? `${g.name}: assigned to ${value}` : `${g.name}: no longer assigned`, () => setOwner(pid, gid, prev, true));
+      }
       el('people').addEventListener('change', (e) => {
+        const o = e.target.closest('[data-owner]');
+        if (o) { const [pid, gid] = o.dataset.owner.split(':').map(Number); setOwner(pid, gid, o.value); return; }
       });
 
       el('people').addEventListener('submit', (e) => {
@@ -1260,7 +1274,7 @@
           if (r.error) return r;
           p.dbId = r.data.id; localIds.set(r.data.id, p.id); p.addedBy = r.data.added_by; p.addedByEmail = r.data.added_by_email || me.email;
           if (saved.length) {
-            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, created_at: x.created_at })));
+            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_to ? { assigned_to: x.assigned_to } : {}), created_at: x.created_at })));
             if (g.error) return g;
           }
           scheduleRefresh(600);
