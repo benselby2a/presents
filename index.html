@@ -198,9 +198,9 @@
       .chip .n { font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--surface-raised); border-radius: 999px; padding: 0 6px; }
       .chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
       .chip[aria-pressed="true"] .n { background: transparent; color: inherit; opacity: 0.7; }
-      .priv-toggle { margin-left: auto; flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 6px 10px; min-height: 34px; font-size: 0.74rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-      .priv-toggle[aria-pressed="true"] { background: var(--p0); color: var(--p0t); border-color: transparent; }
       @media (max-width: 420px) { .chip .n { display: none; } .filters .label { display: none; } }
+      .priv-link { border: 0; background: var(--surface-raised); color: var(--muted); border-radius: 999px; padding: 3px 9px; font-size: 0.68rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+      .priv-link.on { background: var(--p0); color: var(--p0t); }
       .filters .clear { border: 0; background: none; color: var(--brand); font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0 2px; }
       .app-foot { margin-top: 4px; }
       .app-foot .icon-btn { width: 100%; }
@@ -464,10 +464,19 @@
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
       const filters = { research: false, none: false, mine: false };
-      // Hide private rows (recipients whose presents are private) from view, e.g. when someone's looking over your shoulder.
-      // Remembered in this browser.
-      let hidePrivate = false;
-      try { hidePrivate = localStorage.getItem('mpt-hide-private') === '1'; } catch (e) {}
+      // Private recipients (presents only you can see) can be collapsed in place, e.g. when someone's looking over your shoulder.
+      // Which ones are collapsed is remembered in this browser.
+      const COLLAPSE_KEY = 'mpt-collapsed-private';
+      let collapsedPrivate = new Set();
+      try { collapsedPrivate = new Set(JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '[]')); } catch (e) {}
+      const privKey = (p) => String(p.dbId || 'local-' + p.id);
+      const isCollapsed = (p) => !!(p.hidden && isOwner(p) && collapsedPrivate.has(privKey(p)));
+      function toggleCollapsed(p) {
+        const k = privKey(p);
+        if (collapsedPrivate.has(k)) collapsedPrivate.delete(k); else collapsedPrivate.add(k);
+        try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsedPrivate])); } catch (e) {}
+        render();
+      }
       const STAGE_HELP = [
         'Still deciding what to get. Ideas and price checking.',
         'Bought or ordered, waiting for it to arrive.',
@@ -843,12 +852,10 @@
           : '';
         box.classList.toggle('collapsed', !suggestOpen);
 
-        const allOnScreen = people.filter(isShown).sort(byName);
-        const onScreen = hidePrivate ? allOnScreen.filter((p) => !p.hidden) : allOnScreen;
-        const privateCount = allOnScreen.filter((p) => p.hidden).length;
+        const onScreen = people.filter(isShown).sort(byName);
         // Filters: Research = only gifts still at the first stage; Assigned to Me = gifts assigned to you; Outstanding = people with
         // nothing added yet. Any combination shows whatever matches at least one. People whose presents are hidden from you can't be judged.
-        const visible = onScreen.filter((p) => !isLockedFor(p));
+        const visible = onScreen.filter((p) => !isLockedFor(p) && !isCollapsed(p));      // collapsed private rows don't count
         const counts = {
           all: visible.reduce((n, p) => n + p.gifts.length, 0),
           research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0),
@@ -858,17 +865,15 @@
         const filtering = filters.research || filters.none || filters.mine;
         // Only offer a filter while something matches it (an active one stays so it can be switched off).
         const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none, showMine = counts.mine > 0 || filters.mine;
-        const showPriv = privateCount > 0 || hidePrivate;
         const anyChip = showResearch || showNone || showMine;
-        el('filters').classList.toggle('hidden', !anyChip && !showPriv);
-        el('filters').innerHTML = (!anyChip && !showPriv) ? '' : `${anyChip ? `<span class="label">Filter</span>
+        el('filters').classList.toggle('hidden', !anyChip);
+        el('filters').innerHTML = !anyChip ? '' : `<span class="label">Filter</span>
           <button type="button" class="chip" data-filter="clear" aria-pressed="${!filtering}">All <span class="n">${counts.all}</span></button>
           ${showMine ? `<button type="button" class="chip" data-filter="mine" aria-pressed="${filters.mine}">Assigned to Me <span class="n">${counts.mine}</span></button>` : ''}
           ${showResearch ? `<button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Research <span class="n">${counts.research}</span></button>` : ''}
-          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding <span class="n">${counts.none}</span></button>` : ''}` : ''}
-          ${showPriv ? `<button type="button" class="priv-toggle" data-priv aria-pressed="${hidePrivate}" title="${hidePrivate ? 'Private recipients are hidden. Tap to show them.' : 'Tap to hide private recipients from the screen.'}"><span aria-hidden="true">${hidePrivate ? '🔒' : '🔓'}</span> ${hidePrivate ? 'Private hidden' : 'Private'}</button>` : ''}`;
+          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding <span class="n">${counts.none}</span></button>` : ''}`;
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
-          if (isLockedFor(p)) return out;
+          if (isLockedFor(p) || isCollapsed(p)) return out;
           const matching = p.gifts.filter((g) => (filters.research && g.stage === 0) || (filters.mine && g.owner && g.owner === me.id));
           if (matching.length) out.push({ ...p, gifts: matching });
           else if (filters.none && !p.gifts.length) out.push(p);
@@ -909,9 +914,11 @@
               : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
-          const lockNote = isOwner(p) && p.hidden ? ' · 🔒 Only you' : '';
+          const collapsed = isCollapsed(p);
+          const privToggle = isOwner(p) && p.hidden
+            ? `<button type="button" class="priv-link ${collapsed ? 'on' : ''}" data-priv-toggle="${p.id}" aria-expanded="${!collapsed}" title="${collapsed ? 'Their presents are hidden on screen. Tap to show.' : 'Only you can see these presents. Tap to hide them on screen.'}">🔒 ${collapsed ? 'Hidden · Show' : 'Only you · Hide'}</button>` : '';
           const personRow = (actions, canHide) => {
-            const meta = [bday, lockNote.replace(' · ', '')].filter(Boolean).join(' · ');
+            const meta = [bday, privToggle].filter(Boolean).join(' · ');
             return `<tr class="person-row"><td colspan="${slotCount() + 1}"><div class="person-line sticky-in">
               <b class="pname">${esc(p.name)}</b>
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}" aria-label="Add a gift for ${esc(p.name)}" title="Add a gift">＋</button>` : '<span class="add-spacer"></span>'}
@@ -924,6 +931,7 @@
           if (isLockedFor(p)) {
             return `<tbody class="grp">${personRow(false, false)}<tr><td colspan="${slotCount() + 1}" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedByEmail)}</b> · <button type="button" class="hide-link" data-hide-person="${p.id}" title="Hide ${esc(p.name)} from my list (nothing is deleted)">Hide from my list</button></div></td></tr></tbody>`;
           }
+          if (collapsed) return `<tbody class="grp">${personRow(false, false)}</tbody>`;       // private and collapsed: just the name row
           const addRow = `<tr class="add-row hidden"><td colspan="${slotCount() + 1}"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
                 <input type="text" name="mpt-gift-item" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-1p-ignore data-lpignore="true" />
@@ -1088,11 +1096,6 @@
       });
 
       el('filters').addEventListener('click', (e) => {
-        if (e.target.closest('[data-priv]')) {
-          hidePrivate = !hidePrivate;
-          try { localStorage.setItem('mpt-hide-private', hidePrivate ? '1' : '0'); } catch (err) {}
-          render(); return;
-        }
         const f = e.target.closest('[data-filter]'); if (!f) return;
         if (f.dataset.filter === 'clear') { filters.research = false; filters.none = false; filters.mine = false; }
         else filters[f.dataset.filter] = !filters[f.dataset.filter];
@@ -1101,6 +1104,8 @@
 
       el('people').addEventListener('click', (e) => {
         if (e.target.closest('[data-add-recipient]')) { openAddRecipient(); return; }
+        const pv = e.target.closest('[data-priv-toggle]');
+        if (pv) { toggleCollapsed(find(pv.dataset.privToggle)); return; }
         const hp = e.target.closest('[data-hide-person]');
         if (hp) {
           const p = find(hp.dataset.hidePerson);
@@ -1183,11 +1188,11 @@
         e.preventDefault();
         const name = titleCase(f.querySelector('input[type="text"]').value); if (!name) return;
         const p = find(f.dataset.addGift);
-        const g = { id: nextLocal++, name, stage: 0 };
+        const g = { id: nextLocal++, name, stage: 0, owner: p.hidden && p.addedBy ? p.addedBy : '' };   // private recipient: assigned to its owner by default
         p.gifts.push(g);
         g.pending = sync(async () => {
           await ready(p);
-          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR }).select().single();
+          return sbClient.from('gifts').insert({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR, ...(g.owner ? { assigned_user: g.owner } : {}) }).select().single();
         }, () => { p.gifts = p.gifts.filter((x) => x !== g); }, "Couldn't add the gift").then((res) => {
           if (res && res.data) { g.dbId = res.data.id; localIds.set(res.data.id, g.id); }
         });
