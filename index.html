@@ -1292,8 +1292,7 @@
         });
         render();
         toastUndo(`Added ${name}`, () => { removeGift(p, g, "Couldn't undo that"); });
-        const again = document.querySelector(`[data-add-gift="${p.id}"]`);
-        (again.closest('.add-row') || again).classList.remove('hidden'); again.querySelector('input[type="text"]').focus();
+        // the add row closes after a present is added (render() redraws it hidden); tap ＋ again to add another
       });
 
       /* ── Sheets ───────────────────────────────── */
