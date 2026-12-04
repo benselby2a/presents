@@ -13,6 +13,9 @@ Same Supabase project as the hub and the other apps, in its own `presents` schem
 3. Future changes go in dated files under `supabase/migrations/`, run in filename order,
    and are folded back into `schema.sql` so it always describes a fresh install.
 
+Couples (`2026-12-04_couples.sql`): a recipient is either an individual or a couple (`kind`, `member1_name`, `member2_name`;
+`name` holds the combined "Sam & Alex"). Couples have no birthday. A present's `for_member` is null for both, or 1 / 2 for one of them.
+
 ## Access rules
 
 - Every policy is `to authenticated`. Nothing is readable or writable without a signed-in user,

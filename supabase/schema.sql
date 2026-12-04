@@ -70,6 +70,19 @@ create table if not exists presents.recipients (
 );
 
 -- Two people adding the same recipient would just make a duplicate.
+-- Individual or couple. A couple has two named people (the combined display name, e.g. "Sam & Alex", is in `name`) and no birthday.
+alter table presents.recipients add column if not exists kind text not null default 'person';
+alter table presents.recipients add column if not exists member1_name text;
+alter table presents.recipients add column if not exists member2_name text;
+alter table presents.recipients drop constraint if exists recipients_kind_valid;
+alter table presents.recipients add constraint recipients_kind_valid check (
+  (kind = 'person' and member1_name is null and member2_name is null)
+  or (kind = 'couple'
+      and char_length(btrim(coalesce(member1_name, ''))) between 1 and 40
+      and char_length(btrim(coalesce(member2_name, ''))) between 1 and 40
+      and birth_day is null and birth_month is null and birth_year is null)
+);
+
 create unique index if not exists recipients_name_unique on presents.recipients (lower(btrim(name)));
 create index if not exists recipients_on_screen_idx on presents.recipients (on_screen);
 
@@ -101,6 +114,11 @@ alter table presents.gifts add column if not exists assigned_user uuid reference
 -- earlier versions used BBS/LRB codes: no longer needed
 alter table presents.gifts drop column if exists assigned_to;
 drop table if exists presents.assignees;
+
+-- For a couple: null = both of them, 1 = the first person, 2 = the second.
+alter table presents.gifts add column if not exists for_member smallint;
+alter table presents.gifts drop constraint if exists gifts_for_member_valid;
+alter table presents.gifts add constraint gifts_for_member_valid check (for_member is null or for_member in (1, 2));
 
 create index if not exists gifts_recipient_year_idx on presents.gifts (recipient_id, for_year);
 create index if not exists gifts_stage_idx on presents.gifts (stage);

@@ -171,6 +171,13 @@
       .item-menu { position: fixed; z-index: 35; width: 236px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 6px; box-shadow: 0 12px 30px rgb(0 0 0 / 0.22); }
       .item-menu.hidden { display: none; }
       .im-title { padding: 6px 10px 2px; font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .seg { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 4px; }
+      .seg button { flex: 1; padding: 8px 10px; border: 0; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+      .seg button[aria-pressed="true"] { background: var(--surface-raised); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent, currentColor); }
+      .for-btn { flex-shrink: 0; height: 26px; padding: 0 8px; margin-right: 2px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
+      .for-btn.one { color: var(--text); background: var(--surface-raised); }
+      .gift-add .for-btn { height: auto; align-self: stretch; padding: 0 10px; margin: 0; }
+      .for-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--surface-raised); color: var(--muted); font-size: 0.7rem; vertical-align: 1px; white-space: nowrap; }
       .im-label { padding: 2px 10px 4px; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
       .im-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 0.92rem; font-weight: 400; text-align: left; cursor: pointer; }
       .im-item:active { background: var(--surface-raised); }
@@ -214,7 +221,7 @@
       /* very small phones (iPhone SE-size): slimmer status chips so the table still fits without scrolling */
       @media (max-width: 359px) {
         .gift-table td.ctr .step { font-size: 0.6rem; }
-        .bday-btn { width: 92px; font-size: 0.68rem; } .db-row input[type="date"] { width: 96px; }
+        .bday-btn, .bday-sp { width: 92px; } .bday-btn { font-size: 0.68rem; } .db-row input[type="date"] { width: 96px; }
         .db-row .avatar { display: none; }
       }
       .chip .n { font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--surface-raised); border-radius: 999px; padding: 0 6px; }
@@ -343,6 +350,7 @@
       [data-theme="dark"] .turns.gold { background: #4a3a0c; color: #ffd966; box-shadow: inset 0 0 0 1px #b8922a; }
       .bday-hint { color: var(--muted); font-size: 0.74rem; font-weight: 500; }
       .bday-btn { width: 112px; min-height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 0.72rem; font-weight: 600; cursor: pointer; flex-shrink: 0; padding: 0 4px; }
+      .bday-sp { width: 112px; flex-shrink: 0; }
       .bday-btn.empty { color: var(--muted); border-style: dashed; }
       .lock-note { color: var(--brand); font-weight: 600; white-space: nowrap; }
       .locked { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-raised); border: 1px dashed var(--border); color: var(--muted); font-size: 0.88rem; }
@@ -449,10 +457,17 @@
           <h2 id="form-title">New person</h2>
           <button class="icon-btn small" type="button" data-close aria-label="Close">✕</button>
         </div>
-        <label class="field">Name
+        <div class="seg" role="group" aria-label="Who is this for?">
+          <button type="button" id="k-person" data-kind="person" aria-pressed="true">Individual</button>
+          <button type="button" id="k-couple" data-kind="couple" aria-pressed="false">Couple</button>
+        </div>
+        <label class="field"><span id="f-name-label">Name</span>
           <input type="text" id="f-name" placeholder="e.g. Grandma" required />
         </label>
-        <div class="field">Birthday (optional)
+        <label class="field hidden" id="f-name2-wrap">Second name
+          <input type="text" id="f-name2" placeholder="e.g. Grandpa" />
+        </label>
+        <div class="field" id="f-bday-wrap">Birthday (optional)
           <div id="f-bday"></div>
           <small class="bday-hint">Day and month are enough. Add the year only if you know it.</small>
         </div>
@@ -622,9 +637,20 @@
         const x = parseBirthday(b);
         return x ? { birth_day: x.d, birth_month: x.m, birth_year: x.y } : { birth_day: null, birth_month: null, birth_year: null };
       }
+      // A couple is one recipient (one card, one privacy setting, one Christmas flag) with two named people. Couples have no birthday.
+      // `name` holds the combined display name ("Sam & Alex") so lists, sorting and the unique-name rule keep working.
+      const isCouple = (p) => p.kind === 'couple' && !!p.m1 && !!p.m2;
+      const memberName = (p, n) => (n === 1 ? p.m1 : n === 2 ? p.m2 : '');
+      const FOR_LABEL = (p, n) => (n ? memberName(p, n) : 'Both');
+      // The database columns that describe who a recipient is (person or couple).
+      const whoToRow = (p) => ({
+        name: p.name, ...birthdayToRow(isCouple(p) ? '' : p.birthday), kind: isCouple(p) ? 'couple' : 'person',   // couples have no birthday
+        member1_name: isCouple(p) ? p.m1 : null, member2_name: isCouple(p) ? p.m2 : null,
+      });
       function personFromRow(r, gifts) {
         return {
-          id: localIdFor(r.id), dbId: r.id, name: r.name, birthday: birthdayFromRow(r), xmas: !!r.christmas, hidden: !!r.hidden,
+          id: localIdFor(r.id), dbId: r.id, name: r.name, birthday: birthdayFromRow(r),
+          kind: r.kind === 'couple' && r.member1_name && r.member2_name ? 'couple' : 'person', m1: r.member1_name || '', m2: r.member2_name || '', xmas: !!r.christmas, hidden: !!r.hidden,
           addedBy: r.added_by, addedByEmail: r.added_by_email || '', onScreen: !!r.on_screen,
           onScreenAt: r.on_screen_at ? Date.parse(r.on_screen_at) : (r.on_screen ? Date.parse(r.created_at) || Date.now() : null),
           offFor: Array.isArray(r.hidden_from) ? r.hidden_from : [], gifts,
@@ -704,7 +730,7 @@
           const byRecipient = new Map();
           (gifts.data || []).forEach((g) => {
             const arr = byRecipient.get(g.recipient_id) || [];
-            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), owner: g.assigned_user || '' });
+            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), owner: g.assigned_user || '', forMember: g.for_member === 1 || g.for_member === 2 ? g.for_member : 0 });
             byRecipient.set(g.recipient_id, arr);
           });
           // Order each person's presents by status (Research first, Wrapped last) when the app loads. Later refreshes keep
@@ -758,6 +784,7 @@
           const code = (e && e.code) || '', msg = (e && e.message) || '';
           if (!navigator.onLine || /failed to fetch|network|load failed/i.test(msg)) dbState.error = { kind: 'network', message: msg }, renderBanner();
           if (/assigned_user/.test(msg) && /schema cache|column/i.test(msg)) return fail('Assigning people needs the latest database update. Run the 2026-11-29 migrations in Supabase.');
+          if (/for_member|member[12]_|\bkind\b/.test(msg) && /schema cache|column/i.test(msg)) return fail('Couples need the latest database update. Run the 2026-12-04 migration in Supabase.');
           if (code === '23505') return fail(dupText || 'That already exists');
           if (code === '42501') return fail('Only the person who added them can do that');
           return fail(`${failText}${msg ? ': ' + msg : ''}`);
@@ -774,6 +801,11 @@
           const { assigned_user, ...plain } = row;
           r = await sbClient.from('gifts').insert(plain).select().single();
           if (!r.error) toast('Added, but assigning people needs the latest database update (run the 2026-11-29 migrations in Supabase).', 6000);
+        }
+        if (r.error && row.for_member && /for_member/.test(r.error.message || '')) {
+          const { for_member, ...plain } = row;
+          r = await sbClient.from('gifts').insert(plain).select().single();
+          if (!r.error) toast('Added, but couples need the latest database update (run the 2026-12-04 migration in Supabase).', 6000);
         }
         return r;
       }
@@ -981,7 +1013,7 @@
         if (!wideQuery.matches) {
           return `<button type="button" class="more-btn" data-more="${p.id}:${g.id}" aria-haspopup="menu" aria-label="Assign, edit or delete ${esc(g.name)}" title="Assign, edit or delete">⋯${g.owner ? `<i class="more-dot" style="${ownerStyle(g.owner)}">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</i>` : ''}</button>`;
         }
-        return `<span class="item-tools"><span class="owner-wrap ${g.owner ? 'is-set' : ''}" ${g.owner ? `style="${ownerStyle(g.owner)}"` : ''}><button type="button" class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}. Tap to change." title="${esc(ownerTitle(g.owner))}"></button>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span>`;
+        return `<span class="item-tools">${isCouple(p) ? `<button type="button" class="for-btn ${g.forMember ? 'one' : ''}" data-for="${p.id}:${g.id}" aria-label="Present is for ${esc(FOR_LABEL(p, g.forMember))}. Tap to change." title="For: ${esc(FOR_LABEL(p, g.forMember))}. Tap to change.">${esc(FOR_LABEL(p, g.forMember))}</button>` : ''}<span class="owner-wrap ${g.owner ? 'is-set' : ''}" ${g.owner ? `style="${ownerStyle(g.owner)}"` : ''}><button type="button" class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}. Tap to change." title="${esc(ownerTitle(g.owner))}"></button>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span>`;
       }
 
       function tableHtml(shown) {
@@ -1013,6 +1045,7 @@
           const addRow = `<tr class="add-row hidden"><td colspan="${slotCount() + 1}"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
                 <input type="text" name="mpt-gift-item" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-1p-ignore data-lpignore="true" />
+                ${isCouple(p) ? `<button type="button" class="for-btn" data-for-new="0" title="Who the present is for. Tap to change.">Both</button>` : ''}
                 <button class="icon-btn primary" type="submit">Add</button>
               </form></div></td></tr>`;
           if (!p.gifts.length) {
@@ -1020,7 +1053,7 @@
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}</span>${itemTools(p, g)}</div></td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}${isCouple(p) && g.forMember ? `<span class="for-tag">${esc(memberName(p, g.forMember))}</span>` : ''}</span>${itemTools(p, g)}</div></td>
               ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -1066,7 +1099,7 @@
         p.gifts.splice(Math.min(index, p.gifts.length), 0, gone); render();
         gone.pending = sync(async () => {
           await ready(p);
-          return insertGiftRow({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}) });
+          return insertGiftRow({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}), ...(gone.forMember ? { for_member: gone.forMember } : {}) });
         }, () => { p.gifts = p.gifts.filter((x) => x !== gone); }, "Couldn't restore the present").then((res) => {
           if (res && res.data) { gone.dbId = res.data.id; localIds.set(res.data.id, gone.id); }
         });
@@ -1136,7 +1169,9 @@
         menuFor = { pid, gid, btn };
         const opts = [{ v: '', label: 'Not assigned' }, ...members.map((m) => ({ v: m.id, label: (m.name || m.initials) + (m.id === me.id ? ' (you)' : ''), ini: m.initials }))];
         const cur = g.owner || '';
-        menuEl().innerHTML = `<div class="im-title">${esc(g.name)}</div><div class="im-label">Assign to</div>`
+        menuEl().innerHTML = `<div class="im-title">${esc(g.name)}</div>`
+          + (isCouple(p) ? `<div class="im-label">For</div>` + [0, 1, 2].map((n) => `<button type="button" role="menuitemradio" aria-checked="${(g.forMember || 0) === n}" class="im-item" data-im-for="${n}"><span class="im-chip">${n ? esc(memberName(p, n)[0].toUpperCase()) : '👥'}</span><span class="im-text">${esc(FOR_LABEL(p, n))}</span><span class="im-check" aria-hidden="true">${(g.forMember || 0) === n ? '✓' : ''}</span></button>`).join('') + '<hr>' : '')
+          + `<div class="im-label">Assign to</div>`
           + opts.map((o) => `<button type="button" role="menuitemradio" aria-checked="${cur === o.v}" class="im-item" data-im-assign="${esc(o.v)}"><span class="im-chip" ${o.v ? `style="${ownerStyle(o.v)}"` : ''}>${o.v ? esc(o.ini) : PERSON_SVG}</span><span class="im-text">${esc(o.label)}</span><span class="im-check" aria-hidden="true">${cur === o.v ? '✓' : ''}</span></button>`).join('')
           + `<hr><button type="button" role="menuitem" class="im-item" data-im-edit><span class="im-chip">✎</span><span class="im-text">Edit name</span></button>`
           + `<button type="button" role="menuitem" class="im-item" data-im-del><span class="im-chip">${TRASH_SVG}</span><span class="im-text">Delete</span></button>`;
@@ -1149,6 +1184,7 @@
       el('item-menu').addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b || !menuFor) return;
         const { pid, gid, btn } = menuFor;
+        if (b.dataset.imFor !== undefined) { closeItemMenu(); setFor(pid, gid, Number(b.dataset.imFor)); return; }
         if (b.dataset.imAssign !== undefined) { closeItemMenu(); setOwner(pid, gid, b.dataset.imAssign); return; }
         if (b.hasAttribute('data-im-edit')) { const cell = btn.closest('td'); closeItemMenu(); startEditGift({ dataset: { editGift: `${pid}:${gid}` }, closest: () => cell }); return; }
         if (b.hasAttribute('data-im-del')) { closeItemMenu(); confirmDeleteGift(pid, gid); }
@@ -1299,6 +1335,20 @@
           () => { g.owner = prev; }, "Couldn't save who it's assigned to");
         if (!quiet) { const m = value && memberOf(value); toastUndo(value ? `${g.name}: assigned to ${m ? (m.name || m.initials) : 'them'}` : `${g.name}: no longer assigned`, () => setOwner(pid, gid, prev, true)); }
       }
+      function setFor(pid, gid, value, quiet) {
+        const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) throw new Error('gone');
+        const prev = g.forMember || 0; if (prev === value) return;
+        g.forMember = value; render();
+        sync(async () => { await ready(g); return sbClient.from('gifts').update({ for_member: value || null }).eq('id', g.dbId); },
+          () => { g.forMember = prev; }, "Couldn't save who it's for");
+        if (!quiet) toastUndo(`${g.name}: for ${FOR_LABEL(p, value)}`, () => setFor(pid, gid, prev, true));
+      }
+      el('people').addEventListener('click', (e) => {
+        const nb = e.target.closest('[data-for-new]');          // the "for" button on the add-present row (not saved until Add)
+        if (nb) { const n = (Number(nb.dataset.forNew) + 1) % 3, p = find(nb.closest('form').dataset.addGift); nb.dataset.forNew = n; nb.textContent = FOR_LABEL(p, n); nb.classList.toggle('one', n > 0); return; }
+        const fb = e.target.closest('[data-for]');
+        if (fb) { const [pid, gid] = fb.dataset.for.split(':').map(Number); const g = liveGift(pid, gid); if (g) setFor(pid, gid, ((g.forMember || 0) + 1) % 3); }
+      });
       // Tapping the assignee control steps to the next option: Not assigned -> each person -> Not assigned.
       function cycleOwner(pid, gid) {
         const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) return;
@@ -1312,11 +1362,12 @@
         e.preventDefault();
         const name = titleCase(f.querySelector('input[type="text"]').value); if (!name) return;
         const p = find(f.dataset.addGift);
-        const g = { id: nextLocal++, name, stage: 0, owner: p.hidden && p.addedBy ? p.addedBy : '' };   // private recipient: assigned to its owner by default
+        const forBtn = f.querySelector('[data-for-new]');
+        const g = { id: nextLocal++, name, stage: 0, owner: p.hidden && p.addedBy ? p.addedBy : '', forMember: isCouple(p) && forBtn ? Number(forBtn.dataset.forNew) || 0 : 0 };   // private recipient: assigned to its owner by default
         p.gifts.push(g);
         g.pending = sync(async () => {
           await ready(p);
-          return insertGiftRow({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR, ...(g.owner ? { assigned_user: g.owner } : {}) });
+          return insertGiftRow({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR, ...(g.owner ? { assigned_user: g.owner } : {}), ...(g.forMember ? { for_member: g.forMember } : {}) });
         }, () => { p.gifts = p.gifts.filter((x) => x !== g); }, "Couldn't add the gift").then((res) => {
           if (res && res.data) { g.dbId = res.data.id; localIds.set(res.data.id, g.id); }
         });
@@ -1355,7 +1406,7 @@
           return `<li>
             <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
             <span class="who"><b>${esc(p.name)}${p.xmas ? '<span class="tag">🎄</span>' : ''}</b>
-              <small>${p.birthday ? `🎂 ${birthdayLabel(p.birthday)} · ${whenText(days)} ${turnsChip(p.birthday)}` : 'No birthday saved'}</small></span>
+              <small>${isCouple(p) ? 'Couple' : p.birthday ? `🎂 ${birthdayLabel(p.birthday)} · ${whenText(days)} ${turnsChip(p.birthday)}` : 'No birthday saved'}</small></span>
             <button class="icon-btn small primary" data-pick="${p.id}" type="button">Add</button></li>`;
         }).join('') : '<li class="empty" style="display:block;width:100%">Everyone in your database is already on screen.</li>';
       }
@@ -1376,7 +1427,7 @@
           <li class="db-row">
             <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
             <span class="who" title="Added by ${mine ? 'you' : esc(p.addedByEmail)}"><b>${esc(p.name)}${p.hidden && !mine ? ' 🔒' : ''}</b></span>
-            <button class="bday-btn ${p.birthday ? '' : 'empty'}" data-bday-edit="${p.id}" type="button" aria-label="Birthday for ${esc(p.name)}">${p.birthday ? '🎂 ' + birthdayLabel(p.birthday, true) : '＋ Birthday'}</button>
+            ${isCouple(p) ? '<span class="bday-sp"></span>' : `<button class="bday-btn ${p.birthday ? '' : 'empty'}" data-bday-edit="${p.id}" type="button" aria-label="Birthday for ${esc(p.name)}">${p.birthday ? '🎂 ' + birthdayLabel(p.birthday, true) : '＋ Birthday'}</button>`}
             <button class="xmas-toggle ${p.xmas ? 'on' : ''}" data-xmas="${p.id}" type="button" aria-pressed="${p.xmas}" aria-label="Christmas present each year for ${esc(p.name)}" title="Christmas present each year">🎄</button>
             ${mine
               ? `<button class="lock-toggle ${p.hidden ? 'on' : ''}" data-dblock="${p.id}" type="button" aria-pressed="${p.hidden}" aria-label="Hide presents for ${esc(p.name)} from others" title="${p.hidden ? 'Only you can see these presents' : 'Presents visible to everyone'}">${p.hidden ? '🔒' : '🔓'}</button>`
@@ -1444,13 +1495,13 @@
         people.splice(Math.min(index, people.length), 0, p); render(); renderDb();
         p.pending = sync(async () => {
           const r = await sbClient.from('recipients').insert({
-            name: p.name, ...birthdayToRow(p.birthday), christmas: p.xmas, hidden: p.hidden, on_screen: p.onScreen,
+            ...whoToRow(p), christmas: p.xmas, hidden: p.hidden, on_screen: p.onScreen,
             on_screen_at: p.onScreenAt ? new Date(p.onScreenAt).toISOString() : null, hidden_from: p.offFor || [],
           }).select().single();
           if (r.error) return r;
           p.dbId = r.data.id; localIds.set(r.data.id, p.id); p.addedBy = r.data.added_by; p.addedByEmail = r.data.added_by_email || me.email;
           if (saved.length) {
-            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_user ? { assigned_user: x.assigned_user } : {}), created_at: x.created_at })));
+            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_user ? { assigned_user: x.assigned_user } : {}), ...(x.for_member ? { for_member: x.for_member } : {}), created_at: x.created_at })));
             if (g.error) return g;
           }
           scheduleRefresh(600);
@@ -1459,11 +1510,21 @@
       }
 
       /* Add / edit person form */
-      let editing = null, addToScreen = false;
+      let editing = null, addToScreen = false, formKind = 'person';
+      function setKind(k) {
+        formKind = k;
+        el('k-person').setAttribute('aria-pressed', String(k === 'person')); el('k-couple').setAttribute('aria-pressed', String(k === 'couple'));
+        el('f-name-label').textContent = k === 'couple' ? 'First name' : 'Name';
+        el('f-name').placeholder = k === 'couple' ? 'e.g. Sam' : 'e.g. Grandma';
+        el('f-name2-wrap').classList.toggle('hidden', k !== 'couple'); el('f-name2').required = k === 'couple';
+        el('f-bday-wrap').classList.toggle('hidden', k === 'couple');          // couples have no birthday
+      }
+      el('person-form').addEventListener('click', (e) => { const b = e.target.closest('[data-kind]'); if (b) setKind(b.dataset.kind); });
       function openForm(p, thenAddToScreen) {
         editing = p; addToScreen = thenAddToScreen;
-        el('form-title').textContent = p ? 'Edit person' : 'New person';
-        el('f-name').value = p ? p.name : ''; setBdayPicker(el('f-bday'), p ? p.birthday : ''); el('f-xmas').checked = p ? p.xmas : true;
+        el('form-title').textContent = p ? 'Edit recipient' : 'New recipient';
+        setKind(p && isCouple(p) ? 'couple' : 'person');
+        el('f-name').value = p ? (isCouple(p) ? p.m1 : p.name) : ''; el('f-name2').value = p && isCouple(p) ? p.m2 : ''; setBdayPicker(el('f-bday'), p ? p.birthday : ''); el('f-xmas').checked = p ? p.xmas : true;
         el('f-hidden').checked = p ? p.hidden : false;
         const canLock = !p || isOwner(p);
         el('f-hidden').disabled = !canLock;
@@ -1475,21 +1536,33 @@
       }
       el('person-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const name = titleCase(el('f-name').value); if (!name) return;
-        const bd = readBdayPicker(el('f-bday')); if (bd.error) return;
+        const couple = formKind === 'couple';
+        const m1 = titleCase(el('f-name').value), m2 = couple ? titleCase(el('f-name2').value) : '';
+        if (!m1 || (couple && !m2)) return;
+        const name = couple ? `${m1} & ${m2}` : m1;
+        const bd = couple ? { value: '' } : readBdayPicker(el('f-bday')); if (bd.error) return;
+        const who = couple ? { kind: 'couple', m1, m2 } : { kind: 'person', m1: '', m2: '' };
+        if (editing && !couple && isCouple(editing) && editing.gifts.some((g) => g.forMember) && !el('person-form').dataset.okSwitch) {
+          confirmBox('Make this an individual?', 'Presents marked for one of them will become plain presents again.', 'Make individual', () => { el('person-form').dataset.okSwitch = '1'; el('person-form').requestSubmit(); });
+          return;
+        }
+        delete el('person-form').dataset.okSwitch;
         if (editing) {
-          const p = editing, prev = { name: p.name, birthday: p.birthday, xmas: p.xmas, hidden: p.hidden };
-          Object.assign(p, { name, birthday: bd.value, xmas: el('f-xmas').checked });
+          const p = editing, prev = { name: p.name, birthday: p.birthday, xmas: p.xmas, hidden: p.hidden, kind: p.kind, m1: p.m1, m2: p.m2 };
+          const prevFor = p.gifts.map((g) => g.forMember || 0);
+          Object.assign(p, { name, birthday: bd.value, xmas: el('f-xmas').checked, ...who });
+          if (!couple) p.gifts.forEach((g) => { g.forMember = 0; });
           if (isOwner(p)) p.hidden = el('f-hidden').checked;
-          const patch = { name: p.name, ...birthdayToRow(p.birthday), christmas: p.xmas };
+          const patch = { ...whoToRow(p), christmas: p.xmas };
           if (isOwner(p)) patch.hidden = p.hidden;
-          updateRecipient(p, patch, () => Object.assign(p, prev), "Couldn't save the changes");
+          updateRecipient(p, patch, () => { Object.assign(p, prev); p.gifts.forEach((g, i) => { g.forMember = prevFor[i] || 0; }); }, "Couldn't save the changes");
+          if (!couple && prevFor.some(Boolean)) sync(async () => { await ready(p); return sbClient.from('gifts').update({ for_member: null }).eq('recipient_id', p.dbId); }, () => {}, "Couldn't reset who the presents are for");
         } else {
-          const p = { id: nextLocal++, name, birthday: bd.value, xmas: el('f-xmas').checked, onScreen: addToScreen, onScreenAt: addToScreen ? Date.now() : null,
+          const p = { id: nextLocal++, name, ...who, birthday: bd.value, xmas: el('f-xmas').checked, onScreen: addToScreen, onScreenAt: addToScreen ? Date.now() : null,
                       addedBy: me.id, addedByEmail: me.email, hidden: el('f-hidden').checked, offFor: [], gifts: [] };
           people.push(p);
           p.pending = sync(() => sbClient.from('recipients').insert({
-            name: p.name, ...birthdayToRow(p.birthday), christmas: p.xmas, hidden: p.hidden,
+            ...whoToRow(p), christmas: p.xmas, hidden: p.hidden,
             on_screen: p.onScreen, on_screen_at: p.onScreen ? new Date(p.onScreenAt).toISOString() : null,
           }).select().single(), () => { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); }, "Couldn't add them",
           `${name} is already in your Recipients list`).then((res) => {
