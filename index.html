@@ -218,6 +218,11 @@
       .chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; min-height: 34px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
       @media (max-width: 400px) { .chip { padding: 6px 9px; gap: 4px; font-size: 0.76rem; } .chip .n { padding: 0 5px; } .filters { gap: 5px; } }
       @media (max-width: 340px) { .filters .label { display: none; } .chip { padding: 6px 7px; } }
+      /* the Recipients list rows have four small buttons now: tighten them on phones so the name still gets room */
+      @media (max-width: 420px) {
+        .db-row .avatar { display: none; }
+        .db-row .icon-btn.small, .lock-toggle, .xmas-toggle { width: 32px; } .bday-btn, .bday-sp { width: 96px; }
+      }
       /* very small phones (iPhone SE-size): slimmer status chips so the table still fits without scrolling */
       @media (max-width: 359px) {
         .gift-table td.ctr .step { font-size: 0.6rem; }
@@ -1432,6 +1437,7 @@
             ${mine
               ? `<button class="lock-toggle ${p.hidden ? 'on' : ''}" data-dblock="${p.id}" type="button" aria-pressed="${p.hidden}" aria-label="Hide presents for ${esc(p.name)} from others" title="${p.hidden ? 'Only you can see these presents' : 'Presents visible to everyone'}">${p.hidden ? '🔒' : '🔓'}</button>`
               : `<span class="lock-spacer" title="Added by ${esc(p.addedByEmail)}"></span>`}
+            <button class="icon-btn small" data-dbedit="${p.id}" type="button" aria-label="Edit ${esc(p.name)}" title="Edit (individual or couple, name, birthday)">✎</button>
             <button class="icon-btn small" data-dbdel="${p.id}" type="button" ${canDelete ? '' : 'disabled title="Only the person who added them can delete"'} aria-label="Delete ${esc(p.name)} from database">🗑</button>
           </li>`;
         }).join('');
@@ -1464,6 +1470,8 @@
       el('db-list').addEventListener('click', (e) => {
         const be = e.target.closest('[data-bday-edit]');
         if (be) { bdayEditing = find(be.dataset.bdayEdit); el('bd-title').textContent = `Birthday for ${bdayEditing.name}`; setBdayPicker(el('bd-mount'), bdayEditing.birthday); open('modal-bday'); return; }
+        const ed = e.target.closest('[data-dbedit]');
+        if (ed) { close('modal-db'); openForm(find(ed.dataset.dbedit), false); return; }
         const lk = e.target.closest('[data-dblock]'), del = e.target.closest('[data-dbdel]'), xm = e.target.closest('[data-xmas]');
         if (lk) {
           const p = find(lk.dataset.dblock);
