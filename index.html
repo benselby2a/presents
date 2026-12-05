@@ -509,7 +509,11 @@
 
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
+      // The filters you had on are remembered in this browser.
+      const FILTERS_KEY = 'mpt-filters';
       const filters = { research: false, none: false, mine: false };
+      try { const saved = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}'); Object.keys(filters).forEach((k) => { filters[k] = saved[k] === true; }); } catch (err) {}
+      const saveFilters = () => { try { localStorage.setItem(FILTERS_KEY, JSON.stringify(filters)); } catch (err) {} };
       // Private recipients (presents only you can see) can be collapsed in place, e.g. when someone's looking over your shoulder.
       // Which ones are collapsed is remembered in this browser.
       const COLLAPSE_KEY = 'mpt-collapsed-private';
@@ -1261,6 +1265,7 @@
         const f = e.target.closest('[data-filter]'); if (!f) return;
         if (f.dataset.filter === 'clear') { filters.research = false; filters.none = false; filters.mine = false; }
         else filters[f.dataset.filter] = !filters[f.dataset.filter];
+        saveFilters();
         render();
       });
 
