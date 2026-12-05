@@ -177,6 +177,7 @@
       .for-btn { flex-shrink: 0; height: 26px; padding: 0 8px; margin-right: 2px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
       .for-btn.one { color: var(--text); background: var(--surface-raised); }
       .gift-add .for-btn { height: auto; align-self: stretch; padding: 0 10px; margin: 0; }
+      .couple-ico { margin-left: 5px; font-size: 0.8em; font-weight: 400; opacity: 0.75; }
       .for-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--surface-raised); color: var(--muted); font-size: 0.7rem; vertical-align: 1px; white-space: nowrap; }
       .im-label { padding: 2px 10px 4px; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
       .im-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 0.92rem; font-weight: 400; text-align: left; cursor: pointer; }
@@ -649,6 +650,7 @@
       // A couple is one recipient (one card, one privacy setting, one Christmas flag) with two named people. Couples have no birthday.
       // `name` holds the combined display name ("Sam & Alex") so lists, sorting and the unique-name rule keep working.
       const isCouple = (p) => p.kind === 'couple' && !!p.m1 && !!p.m2;
+      const coupleIcon = (p) => (isCouple(p) ? '<span class="couple-ico" title="Couple" aria-label="Couple">👥</span>' : '');
       const memberName = (p, n) => (n === 1 ? p.m1 : n === 2 ? p.m2 : '');
       const FOR_LABEL = (p, n) => (n ? memberName(p, n) : 'Both');
       // The database columns that describe who a recipient is (person or couple).
@@ -1039,7 +1041,7 @@
           const personRow = (actions, canHide) => {
             const meta = [bday, privToggle].filter(Boolean).join(' · ');
             return `<tr class="person-row"><td colspan="${slotCount() + 1}"><div class="person-line sticky-in">
-              <b class="pname">${esc(p.name)}</b>
+              <b class="pname">${esc(p.name)}${coupleIcon(p)}</b>
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}" aria-label="Add a gift for ${esc(p.name)}" title="Add a gift">＋</button>` : '<span class="add-spacer"></span>'}
               ${meta ? `<span class="pmeta">${meta}</span>` : ''}
               ${canHide ? `<button type="button" class="rm-x" data-hide-person="${p.id}" aria-label="Hide ${esc(p.name)} from my list" title="Hide ${esc(p.name)} from my list">✕</button>` : ''}
@@ -1415,7 +1417,7 @@
           const days = daysToBirthday(p.birthday);
           return `<li>
             <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
-            <span class="who"><b>${esc(p.name)}${p.xmas ? '<span class="tag">🎄</span>' : ''}</b>
+            <span class="who"><b>${esc(p.name)}${coupleIcon(p)}${p.xmas ? '<span class="tag">🎄</span>' : ''}</b>
               <small>${isCouple(p) ? 'Couple' : p.birthday ? `🎂 ${birthdayLabel(p.birthday)} · ${whenText(days)} ${turnsChip(p.birthday)}` : 'No birthday saved'}</small></span>
             <button class="icon-btn small primary" data-pick="${p.id}" type="button">Add</button></li>`;
         }).join('') : '<li class="empty" style="display:block;width:100%">Everyone in your database is already on screen.</li>';
@@ -1436,7 +1438,7 @@
           return `
           <li class="db-row">
             <span class="avatar" style="background:${colourFor(p)}">${esc(p.name[0].toUpperCase())}</span>
-            <span class="who" title="Added by ${mine ? 'you' : esc(p.addedByEmail)}"><b>${esc(p.name)}${p.hidden && !mine ? ' 🔒' : ''}</b></span>
+            <span class="who" title="Added by ${mine ? 'you' : esc(p.addedByEmail)}"><b>${esc(p.name)}${coupleIcon(p)}${p.hidden && !mine ? ' 🔒' : ''}</b></span>
             ${isCouple(p) ? '<span class="bday-sp"></span>' : `<button class="bday-btn ${p.birthday ? '' : 'empty'}" data-bday-edit="${p.id}" type="button" aria-label="Birthday for ${esc(p.name)}">${p.birthday ? '🎂 ' + birthdayLabel(p.birthday, true) : '＋ Birthday'}</button>`}
             <button class="xmas-toggle ${p.xmas ? 'on' : ''}" data-xmas="${p.id}" type="button" aria-pressed="${p.xmas}" aria-label="Christmas present each year for ${esc(p.name)}" title="Christmas present each year">🎄</button>
             ${mine
