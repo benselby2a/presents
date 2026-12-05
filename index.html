@@ -1524,6 +1524,21 @@
 
       /* Add / edit person form */
       let editing = null, addToScreen = false, formKind = 'person';
+      // Make sure each person in a couple exists as an individual recipient (not on screen, no Christmas flag: the couple carries that).
+      function ensureIndividuals(couple) {
+        const made = [];
+        [couple.m1, couple.m2].forEach((n) => {
+          if (!n || people.some((x) => x !== couple && x.name.toLowerCase() === n.toLowerCase())) return;
+          const q = { id: nextLocal++, name: n, kind: 'person', m1: '', m2: '', birthday: '', xmas: false, onScreen: false, onScreenAt: null,
+                      addedBy: me.id, addedByEmail: me.email, hidden: couple.hidden, offFor: [], gifts: [] };
+          people.push(q); made.push(q);
+          q.pending = sync(() => sbClient.from('recipients').insert({ ...whoToRow(q), christmas: false, hidden: q.hidden, on_screen: false }).select().single(),
+            () => { const i = people.indexOf(q); if (i >= 0) people.splice(i, 1); }, `Couldn't add ${n} on their own`, `${n} is already in your Recipients list`).then((res) => {
+              if (res && res.data) { q.dbId = res.data.id; q.addedBy = res.data.added_by; q.addedByEmail = res.data.added_by_email || me.email; localIds.set(res.data.id, q.id); }
+            });
+        });
+        return made;
+      }
       function setKind(k) {
         formKind = k;
         el('k-person').setAttribute('aria-pressed', String(k === 'person')); el('k-couple').setAttribute('aria-pressed', String(k === 'couple'));
@@ -1582,12 +1597,15 @@
             if (res && res.data) { p.dbId = res.data.id; p.addedBy = res.data.added_by; p.addedByEmail = res.data.added_by_email || me.email; localIds.set(res.data.id, p.id); }
           });
         }
+        // A couple's two people also get their own entries in Recipients (so each can have a birthday and be added on their own).
+        const made = couple ? ensureIndividuals(editing || people[people.length - 1]) : [];
         close('modal-form'); render();
         if (editing) toast('Saved');
         else {
           const added = people[people.length - 1];
           toastUndo(`${name} added`, () => {
             const k = people.indexOf(added); if (k < 0) throw new Error('gone');
+            made.forEach((m) => { const j = people.indexOf(m); if (j >= 0) people.splice(j, 1); sync(async () => { await ready(m); return sbClient.from('recipients').delete().eq('id', m.dbId); }, () => { people.push(m); }, "Couldn't undo that"); });
             people.splice(k, 1); render(); renderDb();
             sync(async () => { await ready(added); return sbClient.from('recipients').delete().eq('id', added.dbId); },
               () => { people.splice(Math.min(k, people.length), 0, added); }, "Couldn't undo that");
