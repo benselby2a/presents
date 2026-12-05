@@ -16,6 +16,9 @@ Same Supabase project as the hub and the other apps, in its own `presents` schem
 Couples (`2026-12-04_couples.sql`): a recipient is either an individual or a couple (`kind`, `member1_name`, `member2_name`;
 `name` holds the combined "Sam & Alex"). Couples have no birthday. A present's `for_member` is null for both, or 1 / 2 for one of them.
 
+Secret presents (`2026-12-05_secret_presents.sql`): a present with `secret = true` is only visible to, and changeable by, the person who added it
+(`created_by`, set from the signed-in user). The database enforces it, so nobody else's app ever receives the row.
+
 ## Access rules
 
 - Every policy is `to authenticated`. Nothing is readable or writable without a signed-in user,

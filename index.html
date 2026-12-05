@@ -178,6 +178,10 @@
       .for-btn.one { color: var(--text); background: var(--surface-raised); }
       .gift-add .for-btn { height: auto; align-self: stretch; padding: 0 10px; margin: 0; }
       .couple-ico { margin-left: 5px; font-size: 0.8em; font-weight: 400; opacity: 0.75; }
+      .gift-add { flex-wrap: wrap; }
+      .secret-chk { flex-basis: 100%; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+      .secret-chk input { width: 16px; height: 16px; accent-color: var(--brand, #b5304a); }
+      .secret-tag { margin-left: 6px; font-size: 0.75rem; }
       .for-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--surface-raised); color: var(--muted); font-size: 0.7rem; vertical-align: 1px; white-space: nowrap; }
       .im-label { padding: 2px 10px 4px; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
       .im-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 0.92rem; font-weight: 400; text-align: left; cursor: pointer; }
@@ -741,7 +745,7 @@
           const byRecipient = new Map();
           (gifts.data || []).forEach((g) => {
             const arr = byRecipient.get(g.recipient_id) || [];
-            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), owner: g.assigned_user || '', forMember: g.for_member === 1 || g.for_member === 2 ? g.for_member : 0 });
+            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), owner: g.assigned_user || '', forMember: g.for_member === 1 || g.for_member === 2 ? g.for_member : 0, secret: !!g.secret });
             byRecipient.set(g.recipient_id, arr);
           });
           // Order each person's presents by status (Research first, Wrapped last) when the app loads. Later refreshes keep
@@ -795,6 +799,7 @@
           const code = (e && e.code) || '', msg = (e && e.message) || '';
           if (!navigator.onLine || /failed to fetch|network|load failed/i.test(msg)) dbState.error = { kind: 'network', message: msg }, renderBanner();
           if (/assigned_user/.test(msg) && /schema cache|column/i.test(msg)) return fail('Assigning people needs the latest database update. Run the 2026-11-29 migrations in Supabase.');
+          if (/\bsecret\b|created_by/.test(msg) && /schema cache|column/i.test(msg)) return fail('Secret presents need the latest database update. Run the 2026-12-05 migration in Supabase. (Nothing was added.)');
           if (/for_member|member[12]_|\bkind\b/.test(msg) && /schema cache|column/i.test(msg)) return fail('Couples need the latest database update. Run the 2026-12-04 migration in Supabase.');
           if (code === '23505') return fail(dupText || 'That already exists');
           if (code === '42501') return fail('Only the person who added them can do that');
@@ -1058,13 +1063,14 @@
                 <input type="text" name="mpt-gift-item" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-1p-ignore data-lpignore="true" />
                 ${isCouple(p) ? `<button type="button" class="for-btn" data-for-new="0" title="Who the present is for. Tap to change.">Both</button>` : ''}
                 <button class="icon-btn primary" type="submit">Add</button>
+                <label class="secret-chk" title="Only you will be able to see this present. Nobody else sees it in any form."><input type="checkbox" name="secret" /> 🔒 Secret present: only visible to you</label>
               </form></div></td></tr>`;
           if (!p.gifts.length) {
             return `<tbody class="grp">${personRow(true)}<tr><td colspan="${slotCount() + 1}" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}${isCouple(p) && g.forMember ? `<span class="for-tag">${esc(memberName(p, g.forMember))}</span>` : ''}</span>${itemTools(p, g)}</div></td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}${g.secret ? '<span class="secret-tag" title="Secret: only you can see this present" aria-label="Secret present">🔒</span>' : ''}${isCouple(p) && g.forMember ? `<span class="for-tag">${esc(memberName(p, g.forMember))}</span>` : ''}</span>${itemTools(p, g)}</div></td>
               ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -1110,7 +1116,7 @@
         p.gifts.splice(Math.min(index, p.gifts.length), 0, gone); render();
         gone.pending = sync(async () => {
           await ready(p);
-          return insertGiftRow({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}), ...(gone.forMember ? { for_member: gone.forMember } : {}) });
+          return insertGiftRow({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}), ...(gone.forMember ? { for_member: gone.forMember } : {}), ...(gone.secret ? { secret: true } : {}) });
         }, () => { p.gifts = p.gifts.filter((x) => x !== gone); }, "Couldn't restore the present").then((res) => {
           if (res && res.data) { gone.dbId = res.data.id; localIds.set(res.data.id, gone.id); }
         });
@@ -1375,11 +1381,12 @@
         const name = titleCase(f.querySelector('input[type="text"]').value); if (!name) return;
         const p = find(f.dataset.addGift);
         const forBtn = f.querySelector('[data-for-new]');
-        const g = { id: nextLocal++, name, stage: 0, owner: p.hidden && p.addedBy ? p.addedBy : '', forMember: isCouple(p) && forBtn ? Number(forBtn.dataset.forNew) || 0 : 0 };   // private recipient: assigned to its owner by default
+        const g = { id: nextLocal++, name, stage: 0, owner: p.hidden && p.addedBy ? p.addedBy : '', forMember: isCouple(p) && forBtn ? Number(forBtn.dataset.forNew) || 0 : 0, secret: !!(f.querySelector('input[name="secret"]') || {}).checked };
+        if (g.secret) g.owner = me.id;                  // a secret present is assigned to you   // private recipient: assigned to its owner by default
         p.gifts.push(g);
         g.pending = sync(async () => {
           await ready(p);
-          return insertGiftRow({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR, ...(g.owner ? { assigned_user: g.owner } : {}), ...(g.forMember ? { for_member: g.forMember } : {}) });
+          return insertGiftRow({ recipient_id: p.dbId, name, stage: 'research', for_year: THIS_YEAR, ...(g.owner ? { assigned_user: g.owner } : {}), ...(g.forMember ? { for_member: g.forMember } : {}), ...(g.secret ? { secret: true } : {}) });
         }, () => { p.gifts = p.gifts.filter((x) => x !== g); }, "Couldn't add the gift").then((res) => {
           if (res && res.data) { g.dbId = res.data.id; localIds.set(res.data.id, g.id); }
         });
@@ -1516,7 +1523,7 @@
           if (r.error) return r;
           p.dbId = r.data.id; localIds.set(r.data.id, p.id); p.addedBy = r.data.added_by; p.addedByEmail = r.data.added_by_email || me.email;
           if (saved.length) {
-            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_user ? { assigned_user: x.assigned_user } : {}), ...(x.for_member ? { for_member: x.for_member } : {}), created_at: x.created_at })));
+            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_user ? { assigned_user: x.assigned_user } : {}), ...(x.for_member ? { for_member: x.for_member } : {}), ...(x.secret ? { secret: true } : {}), created_at: x.created_at })));
             if (g.error) return g;
           }
           scheduleRefresh(600);
