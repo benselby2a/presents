@@ -225,6 +225,12 @@
       @media (max-width: 400px) { .chip { padding: 6px 9px; gap: 4px; font-size: 0.76rem; } .chip .n { padding: 0 5px; } .filters { gap: 5px; } }
       @media (max-width: 340px) { .filters .label { display: none; } .chip { padding: 6px 7px; } }
       /* the Recipients list rows have four small buttons now: tighten them on phones so the name still gets room */
+      @media (max-width: 480px) {
+        /* name on its own full-width line (never cut off), controls underneath */
+        .pick-list li.db-row { flex-wrap: wrap; row-gap: 6px; }
+        .pick-list li.db-row .who { flex: 1 1 100%; }
+        .pick-list li.db-row .bday-btn, .pick-list li.db-row .bday-sp { margin-right: auto; }
+      }
       @media (max-width: 420px) {
         .db-row .avatar { display: none; }
         .db-row .icon-btn.small, .lock-toggle, .xmas-toggle { width: 32px; } .bday-btn, .bday-sp { width: 96px; }
@@ -369,7 +375,7 @@
       .pick-list li.db-row { gap: 6px; padding: 8px 0; }
       .db-row .avatar { width: 32px; height: 32px; font-size: 0.85rem; }
       .db-row .who { min-width: 0; }
-      .db-row .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+      .db-row .who { flex: 1 1 0; } .db-row .who b { overflow: visible; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; font-size: 0.92rem; }
       .db-row input[type="date"] { width: 112px; min-height: 36px; padding: 4px 6px; font-size: 0.78rem; flex-shrink: 0; }
       .db-row .icon-btn.small { width: 36px; padding: 0; flex-shrink: 0; }
       .lock-toggle { border: 1px solid var(--border); background: var(--surface-raised); border-radius: 10px; width: 36px; min-height: 36px; padding: 0; font-size: 1rem; cursor: pointer; flex-shrink: 0; opacity: 0.7; }
