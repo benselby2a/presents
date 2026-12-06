@@ -645,6 +645,9 @@
       const STAGE_KEYS = ['research', 'ordered', 'arrived', 'wrapped'];
       const dbState = { loaded: false, loading: false, error: null };   // error: { kind: 'setup' | 'network' | 'auth' | 'other', message }
       const localIds = new Map();
+      // writeSeq ticks whenever a save starts or finishes. A refresh whose snapshot was taken before a save (a slow connection can deliver it
+      // after the save is done) is thrown away so it can't put an old status back on screen.
+      let writeSeq = 0;
       let nextLocal = 1, inFlight = 0, refreshQueued = false, refreshTimer = null, rtChannel = null;
       const localIdFor = (uuid) => { if (!localIds.has(uuid)) localIds.set(uuid, nextLocal++); return localIds.get(uuid); };
       const pad2 = (n) => String(n).padStart(2, '0');
@@ -741,6 +744,7 @@
         if (dbState.loading) { refreshQueued = true; return; }
         if (inFlight > 0 || busyEditing()) { scheduleRefresh(800); return; }
         dbState.loading = true; if (!dbState.loaded) render();
+        const seq = writeSeq;
         try {
           const [rec, gifts] = await Promise.all([
             sbClient.from('recipients').select('*').order('name'),
@@ -748,7 +752,7 @@
           ]);
           if (rec.error) throw rec.error;
           if (gifts.error) throw gifts.error;
-          if (inFlight > 0 || busyEditing()) { dbState.loading = false; scheduleRefresh(800); return; }   // stale snapshot: try again shortly
+          if (inFlight > 0 || seq !== writeSeq || busyEditing()) { dbState.loading = false; scheduleRefresh(800); return; }   // stale snapshot: try again shortly
           const byRecipient = new Map();
           (gifts.data || []).forEach((g) => {
             const arr = byRecipient.get(g.recipient_id) || [];
@@ -797,7 +801,7 @@
         const fail = (msg) => { rollback(); render(); refreshOpenSheets(); toast(msg, 3500); return null; };
         if (!sbClient || !me.id) return fail('Sign in to save changes');
         if (dbState.error && dbState.error.kind === 'setup') return fail('The database isn’t set up yet, so that wasn’t saved');
-        inFlight++;
+        inFlight++; writeSeq++;
         try {
           const res = await run();
           if (res && res.error) throw res.error;
@@ -812,7 +816,7 @@
           if (code === '42501') return fail('Only the person who added them can do that');
           return fail(`${failText}${msg ? ': ' + msg : ''}`);
         } finally {
-          inFlight--;
+          inFlight--; writeSeq++;
           if (inFlight === 0 && refreshQueued) { refreshQueued = false; scheduleRefresh(300); }
         }
       }
