@@ -120,6 +120,9 @@ alter table presents.gifts add column if not exists for_member smallint;
 alter table presents.gifts drop constraint if exists gifts_for_member_valid;
 alter table presents.gifts add constraint gifts_for_member_valid check (for_member is null or for_member in (1, 2));
 
+-- Bought in store (Planned / Purchased / Wrapped, saved as research / arrived / wrapped) instead of online.
+alter table presents.gifts add column if not exists in_store boolean not null default false;
+
 create index if not exists gifts_recipient_year_idx on presents.gifts (recipient_id, for_year);
 create index if not exists gifts_stage_idx on presents.gifts (stage);
 
