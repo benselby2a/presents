@@ -1245,8 +1245,7 @@
         const cur = g.owner || '';
         const tripSection = (g.stage !== 0 && !g.trip) ? '' : `<div class="im-label">Shop</div>`
           + `<button type="button" role="menuitemradio" aria-checked="${!g.trip}" class="im-item" data-im-trip="off"><span class="im-chip">🛒</span><span class="im-text">Not on shop<small style="display:block;color:var(--muted);font-size:0.66rem;white-space:normal;line-height:1.2">Research, Ordered, Arrived, Wrapped</small></span><span class="im-check" aria-hidden="true">${!g.trip ? '✓' : ''}</span></button>`
-          + `<button type="button" role="menuitemradio" aria-checked="${!!g.trip}" class="im-item" data-im-trip="on"><span class="im-chip">🛍</span><span class="im-text">On Shop<small style="display:block;color:var(--muted);font-size:0.66rem;white-space:normal;line-height:1.2">Shop, Arrived, Wrapped</small></span><span class="im-check" aria-hidden="true">${g.trip ? '✓' : ''}</span></button>`
-          + (g.stage === 0 ? `<label class="im-date"><span>Trip on</span><input type="date" data-im-trip-date min="${isoDay(new Date())}" value="${esc(g.tripDate || '')}" aria-label="Shopping trip date" /></label>` : '');
+          + `<button type="button" role="menuitemradio" aria-checked="${!!g.trip}" class="im-item" data-im-trip="on"><span class="im-chip">🛍</span><span class="im-text">On Shop<small style="display:block;color:var(--muted);font-size:0.66rem;white-space:normal;line-height:1.2">Shop, Arrived, Wrapped</small></span><span class="im-check" aria-hidden="true">${g.trip ? '✓' : ''}</span></button>`;
         if (tripOnly) menuEl().innerHTML = `<div class="im-title">${esc(g.name)}</div>${tripSection}`;
         else menuEl().innerHTML = `<div class="im-title">${esc(g.name)}</div>`
           + (isCouple(p) ? `<div class="im-label">For</div>` + [0, 1, 2].map((n) => `<button type="button" role="menuitemradio" aria-checked="${(g.forMember || 0) === n}" class="im-item" data-im-for="${n}"><span class="im-chip">${n ? esc(memberName(p, n)[0].toUpperCase()) : '👥'}</span><span class="im-text">${esc(FOR_LABEL(p, n))}</span><span class="im-check" aria-hidden="true">${(g.forMember || 0) === n ? '✓' : ''}</span></button>`).join('') + '<hr>' : '')
@@ -1269,10 +1268,6 @@
         if (b.dataset.imAssign !== undefined) { closeItemMenu(); setOwner(pid, gid, b.dataset.imAssign); return; }
         if (b.hasAttribute('data-im-edit')) { const cell = btn.closest('td'); closeItemMenu(); startEditGift({ dataset: { editGift: `${pid}:${gid}` }, closest: () => cell }); return; }
         if (b.hasAttribute('data-im-del')) { closeItemMenu(); confirmDeleteGift(pid, gid); }
-      });
-      el('item-menu').addEventListener('change', (e) => {
-        const d = e.target.closest('[data-im-trip-date]'); if (!d || !menuFor) return;
-        const { pid, gid } = menuFor; closeItemMenu(); setTrip(pid, gid, !!d.value, d.value);
       });
       document.addEventListener('pointerdown', (e) => { if (menuFor && !e.target.closest('#item-menu') && !e.target.closest('[data-more]') && !e.target.closest('[data-trip-menu]')) closeItemMenu(); }, true);
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuFor) closeItemMenu(); });
