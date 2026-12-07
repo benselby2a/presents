@@ -992,19 +992,25 @@
         box.classList.toggle('collapsed', !suggestOpen);
 
         const onScreen = people.filter(isShown).sort(byName);
-        // Filters: Research = only gifts still at the first stage; Assigned to Me = gifts assigned to you; Outstanding = people with
+        // Filters: Research = presents still at the first status (not On Shop); Shop = presents On Shop still to buy; Assigned to Me = gifts assigned to you; Outstanding = people with
         // nothing added yet. Turning on more than one shows only what matches all of them. People whose presents are hidden from you can't be judged.
         const visible = onScreen.filter((p) => !isLockedFor(p) && !isCollapsed(p));      // collapsed private rows don't count
         const counts = {
           all: visible.reduce((n, p) => n + p.gifts.length, 0),
-          research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0),
+          research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0 && !g.trip).length, 0),      // (On Shop presents have their own filter)
           trip: visible.reduce((n, p) => n + p.gifts.filter((g) => g.trip && g.stage === 0).length, 0),
           mine: visible.reduce((n, p) => n + p.gifts.filter((g) => g.owner && g.owner === me.id).length, 0),
           none: visible.filter((p) => !p.gifts.length).length,
         };
+        // A filter with nothing left to match is switched off (and forgotten) rather than left on with its chip hidden.
+        if (dbState.loaded) {
+          let changed = false;
+          ['research', 'none', 'mine', 'trip'].forEach((k) => { if (filters[k] && !counts[k]) { filters[k] = false; changed = true; } });
+          if (changed) saveFilters();
+        }
         const filtering = filters.research || filters.none || filters.mine || filters.trip;
-        // Only offer a filter while something matches it (an active one stays so it can be switched off).
-        const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none, showMine = counts.mine > 0 || filters.mine, showTrip = counts.trip > 0 || filters.trip;
+        // Only offer a filter while something matches it.
+        const showResearch = counts.research > 0, showNone = counts.none > 0, showMine = counts.mine > 0, showTrip = counts.trip > 0;
         const anyChip = showResearch || showNone || showMine || showTrip;
         el('filters').classList.toggle('hidden', !anyChip);
         el('filters').innerHTML = !anyChip ? '' : `<span class="label">Filter</span>
@@ -1019,7 +1025,7 @@
           // presents at all, so it can only be combined with other filters by matching nothing.
           const giftFilter = filters.research || filters.mine || filters.trip;
           if (filters.none) { if (!giftFilter && !p.gifts.length) out.push(p); return out; }
-          const matching = p.gifts.filter((g) => (!filters.research || g.stage === 0) && (!filters.trip || (g.trip && g.stage === 0)) && (!filters.mine || (g.owner && g.owner === me.id)));
+          const matching = p.gifts.filter((g) => (!filters.research || (g.stage === 0 && !g.trip)) && (!filters.trip || (g.trip && g.stage === 0)) && (!filters.mine || (g.owner && g.owner === me.id)));
           if (matching.length) out.push({ ...p, gifts: matching });
           return out;
         }, []);
