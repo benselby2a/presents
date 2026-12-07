@@ -13,6 +13,7 @@ A single-file PWA (`index.html`, vanilla JS, no build step) for tracking present
 - **Phone first (iPhone).** Check every UI change at about 360, 390 and 430px wide. No horizontal scrolling and equal left/right margins. Inputs must be 16px on touch devices so iOS doesn't zoom.
 - **Every change has an Undo toast** (thin dark pill at the top of the page, tap to undo). Undo must look things up by id, never hold on to old objects, because data is refreshed in the background.
 - **Statuses:** Research / Ordered / Arrived / Wrapped. Three are shown on phones, all four on desktop. The current one is outlined; earlier and later ones are fainter. The user can tap or drag between them.
+- **Shopping trip marker:** a present still in Research can be marked as part of a planned shopping trip (🛍 tag, optional date, "Trip" filter). It is a marker, not a status or a mode, and it clears itself when the present moves past Research. Don't add alternative status sets.
 - **Presents are shown only for the current year** (`for_year`). Recipients with nothing added for two weeks and no birthday or Christmas coming up drop off the screen.
 - **Privacy:**
   - A private recipient's presents are visible only to whoever added them. The database enforces it with RLS.

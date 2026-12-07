@@ -120,6 +120,11 @@ alter table presents.gifts add column if not exists for_member smallint;
 alter table presents.gifts drop constraint if exists gifts_for_member_valid;
 alter table presents.gifts add constraint gifts_for_member_valid check (for_member is null or for_member in (1, 2));
 
+-- A planned shopping trip for a present still in Research, with an optional date. The app clears it when the present moves on.
+alter table presents.gifts add column if not exists trip boolean not null default false;
+alter table presents.gifts add column if not exists trip_date date;
+alter table presents.gifts drop column if exists in_store;
+
 create index if not exists gifts_recipient_year_idx on presents.gifts (recipient_id, for_year);
 create index if not exists gifts_stage_idx on presents.gifts (stage);
 

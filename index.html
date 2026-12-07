@@ -183,6 +183,12 @@
       .secret-chk input { -webkit-appearance: checkbox; appearance: auto; flex: 0 0 auto; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--brand, #b5304a); }
       .secret-chk { padding-left: 2px; margin-top: 2px; }
       .secret-tag { margin-left: 6px; font-size: 0.75rem; }
+      .trip-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--p1); color: var(--p1t); font-size: 0.7rem; vertical-align: 1px; white-space: nowrap; }
+      .trip-tag.late { background: var(--p0); color: var(--p0t); }
+      .trip-btn { flex-shrink: 0; width: 28px; height: 26px; padding: 0; margin-right: 2px; border: 1px solid var(--border); border-radius: 8px; background: transparent; font-size: 0.85rem; cursor: pointer; opacity: 0.55; }
+      .trip-btn.on { opacity: 1; background: var(--surface-raised); }
+      .im-date { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 0.85rem; }
+      .im-date input { flex: 1; min-width: 0; font: inherit; }
       .for-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--surface-raised); color: var(--muted); font-size: 0.7rem; vertical-align: 1px; white-space: nowrap; }
       .im-label { padding: 2px 10px 4px; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
       .im-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 0.92rem; font-weight: 400; text-align: left; cursor: pointer; }
@@ -523,7 +529,7 @@
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
       // The filters you had on are remembered in this browser.
       const FILTERS_KEY = 'mpt-filters';
-      const filters = { research: false, none: false, mine: false };
+      const filters = { research: false, none: false, mine: false, trip: false };
       try { const saved = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}'); Object.keys(filters).forEach((k) => { filters[k] = saved[k] === true; }); } catch (err) {}
       const saveFilters = () => { try { localStorage.setItem(FILTERS_KEY, JSON.stringify(filters)); } catch (err) {} };
       // Private recipients (presents only you can see) can be collapsed in place, e.g. when someone's looking over your shoulder.
@@ -665,6 +671,21 @@
       // `name` holds the combined display name ("Sam & Alex") so lists, sorting and the unique-name rule keep working.
       const isCouple = (p) => p.kind === 'couple' && !!p.m1 && !!p.m2;
       const coupleIcon = (p) => (isCouple(p) ? '<span class="couple-ico" title="Couple" aria-label="Couple">👥</span>' : '');
+      // A planned shopping trip: a marker on a present that's still in Research ("I'll buy this on my next trip"), with an optional date.
+      // It's cleared automatically once the present moves past Research.
+      const isoDay = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      function tripLabel(g) {
+        if (!g.trip) return '';
+        if (!g.tripDate) return 'Trip';
+        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const d = new Date(g.tripDate + 'T00:00:00'), days = Math.round((d - t0) / 86400000);
+        if (days === 0) return 'Today'; if (days === 1) return 'Tomorrow';
+        if (days < 0) return `was ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+        if (days < 7) return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+        return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+      }
+      const tripLate = (g) => !!(g.trip && g.tripDate && g.tripDate < isoDay(new Date()));
+      const tripTag = (g) => (g.trip && g.stage === 0 ? `<span class="trip-tag ${tripLate(g) ? 'late' : ''}" title="Planned shopping trip${g.tripDate ? ': ' + esc(g.tripDate) : ''}">🛍 ${esc(tripLabel(g))}</span>` : '');
       const memberName = (p, n) => (n === 1 ? p.m1 : n === 2 ? p.m2 : '');
       const FOR_LABEL = (p, n) => (n ? memberName(p, n) : 'Both');
       // The database columns that describe who a recipient is (person or couple).
@@ -756,7 +777,7 @@
           const byRecipient = new Map();
           (gifts.data || []).forEach((g) => {
             const arr = byRecipient.get(g.recipient_id) || [];
-            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), owner: g.assigned_user || '', forMember: g.for_member === 1 || g.for_member === 2 ? g.for_member : 0, secret: !!g.secret });
+            arr.push({ id: localIdFor(g.id), dbId: g.id, name: g.name, stage: Math.max(0, STAGE_KEYS.indexOf(g.stage)), trip: !!g.trip && g.stage === 'research', tripDate: g.trip && g.stage === 'research' ? (g.trip_date || '') : '', owner: g.assigned_user || '', forMember: g.for_member === 1 || g.for_member === 2 ? g.for_member : 0, secret: !!g.secret });
             byRecipient.set(g.recipient_id, arr);
           });
           // Order each person's presents by status (Research first, Wrapped last) when the app loads. Later refreshes keep
@@ -810,6 +831,7 @@
           const code = (e && e.code) || '', msg = (e && e.message) || '';
           if (!navigator.onLine || /failed to fetch|network|load failed/i.test(msg)) dbState.error = { kind: 'network', message: msg }, renderBanner();
           if (/assigned_user/.test(msg) && /schema cache|column/i.test(msg)) return fail('Assigning people needs the latest database update. Run the 2026-11-29 migrations in Supabase.');
+          if (/\btrip(_date)?\b/.test(msg) && /schema cache|column/i.test(msg)) return fail('Shopping trips need the latest database update. Run the 2026-12-07 migration in Supabase.');
           if (/\bsecret\b|created_by/.test(msg) && /schema cache|column/i.test(msg)) return fail('Secret presents need the latest database update. Run the 2026-12-05 migration in Supabase. (Nothing was added.)');
           if (/for_member|member[12]_|\bkind\b/.test(msg) && /schema cache|column/i.test(msg)) return fail('Couples need the latest database update. Run the 2026-12-04 migration in Supabase.');
           if (code === '23505') return fail(dupText || 'That already exists');
@@ -969,26 +991,28 @@
         const counts = {
           all: visible.reduce((n, p) => n + p.gifts.length, 0),
           research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0).length, 0),
+          trip: visible.reduce((n, p) => n + p.gifts.filter((g) => g.trip && g.stage === 0).length, 0),
           mine: visible.reduce((n, p) => n + p.gifts.filter((g) => g.owner && g.owner === me.id).length, 0),
           none: visible.filter((p) => !p.gifts.length).length,
         };
-        const filtering = filters.research || filters.none || filters.mine;
+        const filtering = filters.research || filters.none || filters.mine || filters.trip;
         // Only offer a filter while something matches it (an active one stays so it can be switched off).
-        const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none, showMine = counts.mine > 0 || filters.mine;
-        const anyChip = showResearch || showNone || showMine;
+        const showResearch = counts.research > 0 || filters.research, showNone = counts.none > 0 || filters.none, showMine = counts.mine > 0 || filters.mine, showTrip = counts.trip > 0 || filters.trip;
+        const anyChip = showResearch || showNone || showMine || showTrip;
         el('filters').classList.toggle('hidden', !anyChip);
         el('filters').innerHTML = !anyChip ? '' : `<span class="label">Filter</span>
           <button type="button" class="chip" data-filter="clear" aria-pressed="${!filtering}">All <span class="n">${counts.all}</span></button>
           ${showMine ? `<button type="button" class="chip" data-filter="mine" aria-pressed="${filters.mine}">Assigned to Me <span class="n">${counts.mine}</span></button>` : ''}
+          ${showTrip ? `<button type="button" class="chip" data-filter="trip" aria-pressed="${filters.trip}">🛍 Trip <span class="n">${counts.trip}</span></button>` : ''}
           ${showResearch ? `<button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Research <span class="n">${counts.research}</span></button>` : ''}
           ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding <span class="n">${counts.none}</span></button>` : ''}`;
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
           if (isLockedFor(p) || isCollapsed(p)) return out;
           // Filters combine with AND: a present must match every gift filter that is on. "Outstanding" is about people with no
           // presents at all, so it can only be combined with other filters by matching nothing.
-          const giftFilter = filters.research || filters.mine;
+          const giftFilter = filters.research || filters.mine || filters.trip;
           if (filters.none) { if (!giftFilter && !p.gifts.length) out.push(p); return out; }
-          const matching = p.gifts.filter((g) => (!filters.research || g.stage === 0) && (!filters.mine || (g.owner && g.owner === me.id)));
+          const matching = p.gifts.filter((g) => (!filters.research || g.stage === 0) && (!filters.trip || (g.trip && g.stage === 0)) && (!filters.mine || (g.owner && g.owner === me.id)));
           if (matching.length) out.push({ ...p, gifts: matching });
           return out;
         }, []);
@@ -1040,14 +1064,14 @@
         if (!wideQuery.matches) {
           return `<button type="button" class="more-btn" data-more="${p.id}:${g.id}" aria-haspopup="menu" aria-label="Assign, edit or delete ${esc(g.name)}" title="Assign, edit or delete">⋯${g.owner ? `<i class="more-dot" style="${ownerStyle(g.owner)}">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</i>` : ''}</button>`;
         }
-        return `<span class="item-tools">${isCouple(p) ? `<button type="button" class="for-btn ${g.forMember ? 'one' : ''}" data-for="${p.id}:${g.id}" aria-label="Present is for ${esc(FOR_LABEL(p, g.forMember))}. Tap to change." title="For: ${esc(FOR_LABEL(p, g.forMember))}. Tap to change.">${esc(FOR_LABEL(p, g.forMember))}</button>` : ''}<span class="owner-wrap ${g.owner ? 'is-set' : ''}" ${g.owner ? `style="${ownerStyle(g.owner)}"` : ''}><button type="button" class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}. Tap to change." title="${esc(ownerTitle(g.owner))}"></button>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span>`;
+        return `<span class="item-tools">${g.stage === 0 ? `<button type="button" class="trip-btn ${g.trip ? 'on' : ''}" data-trip-menu="${p.id}:${g.id}" aria-haspopup="menu" aria-label="Shopping trip for ${esc(g.name)}" title="${g.trip ? 'Planned shopping trip' : 'Plan a shopping trip for this'}">🛍</button>` : ''}${isCouple(p) ? `<button type="button" class="for-btn ${g.forMember ? 'one' : ''}" data-for="${p.id}:${g.id}" aria-label="Present is for ${esc(FOR_LABEL(p, g.forMember))}. Tap to change." title="For: ${esc(FOR_LABEL(p, g.forMember))}. Tap to change.">${esc(FOR_LABEL(p, g.forMember))}</button>` : ''}<span class="owner-wrap ${g.owner ? 'is-set' : ''}" ${g.owner ? `style="${ownerStyle(g.owner)}"` : ''}><button type="button" class="owner-sel ${g.owner ? 'set' : ''}" data-owner="${p.id}:${g.id}" aria-label="Assigned to, for ${esc(g.name)}. Tap to change." title="${esc(ownerTitle(g.owner))}"></button>${g.owner ? `<span class="owner-lbl" aria-hidden="true">${esc((memberOf(g.owner) || { initials: '?' }).initials)}</span>` : `<svg class="owner-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>`}</span><button type="button" class="edit-item" data-edit-gift="${p.id}:${g.id}" aria-label="Edit name of ${esc(g.name)}" title="Edit name">✎</button><button type="button" class="edit-item del-item" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete present"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span>`;
       }
 
       function tableHtml(shown) {
         const body = !shown.length
           ? `<tbody class="grp"><tr><td colspan="${slotCount() + 1}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
               !dbState.loaded ? (dbState.error ? '' : 'Loading…')
-              : filters.research || filters.none || filters.mine ? 'Nothing matches these filters.'
+              : filters.research || filters.none || filters.mine || filters.trip ? 'Nothing matches these filters.'
               : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
@@ -1081,7 +1105,7 @@
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
-              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}${g.secret ? '<span class="secret-tag" title="Secret: only you can see this present" aria-label="Secret present">🔒</span>' : ''}${isCouple(p) && g.forMember ? `<span class="for-tag">${esc(memberName(p, g.forMember))}</span>` : ''}</span>${itemTools(p, g)}</div></td>
+              <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}${tripTag(g)}${g.secret ? '<span class="secret-tag" title="Secret: only you can see this present" aria-label="Secret present">🔒</span>' : ''}${isCouple(p) && g.forMember ? `<span class="for-tag">${esc(memberName(p, g.forMember))}</span>` : ''}</span>${itemTools(p, g)}</div></td>
               ${Array.from({ length: slotCount() }, (_, pos) => statusSlot(p, g, windowStart(g.stage) + pos, pos)).join('')}
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
@@ -1098,12 +1122,15 @@
         const g = find(pid).gifts.find((x) => x.id === gid);
         const prev = g.stage;
         if (prev === st) return;
-        g.stage = st;
-        sync(async () => { await ready(g); return sbClient.from('gifts').update({ stage: STAGE_KEYS[st] }).eq('id', g.dbId); },
-          () => { g.stage = prev; }, "Couldn't save the status");
+        const prevTrip = { trip: !!g.trip, date: g.tripDate || '' }, clearTrip = prevTrip.trip && st >= 1;    // moving past Research ends the planned trip
+        g.stage = st; if (clearTrip) { g.trip = false; g.tripDate = ''; }
+        sync(async () => { await ready(g); return sbClient.from('gifts').update({ stage: STAGE_KEYS[st], ...(clearTrip ? { trip: false, trip_date: null } : {}) }).eq('id', g.dbId); },
+          () => { g.stage = prev; if (clearTrip) { g.trip = prevTrip.trip; g.tripDate = prevTrip.date; } }, "Couldn't save the status");
         if (!quiet) toastUndo(`${g.name}: ${STAGES[st]}`, () => {
           if (!liveGift(pid, gid)) throw new Error('gone');
-          setStage(pid, gid, prev, true); render();
+          setStage(pid, gid, prev, true);
+          if (clearTrip && prev === 0) setTrip(pid, gid, prevTrip.trip, prevTrip.date, true);
+          render();
         });
       }
 
@@ -1127,7 +1154,7 @@
         p.gifts.splice(Math.min(index, p.gifts.length), 0, gone); render();
         gone.pending = sync(async () => {
           await ready(p);
-          return insertGiftRow({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}), ...(gone.forMember ? { for_member: gone.forMember } : {}), ...(gone.secret ? { secret: true } : {}) });
+          return insertGiftRow({ recipient_id: p.dbId, name: gone.name, stage: STAGE_KEYS[gone.stage], for_year: THIS_YEAR, ...(gone.owner ? { assigned_user: gone.owner } : {}), ...(gone.forMember ? { for_member: gone.forMember } : {}), ...(gone.secret ? { secret: true } : {}), ...(gone.trip ? { trip: true, trip_date: gone.tripDate || null } : {}) });
         }, () => { p.gifts = p.gifts.filter((x) => x !== gone); }, "Couldn't restore the present").then((res) => {
           if (res && res.data) { gone.dbId = res.data.id; localIds.set(res.data.id, gone.id); }
         });
@@ -1192,15 +1219,22 @@
       const menuEl = () => el('item-menu');
       function closeItemMenu() { menuEl().classList.add('hidden'); menuFor = null; }
       function openItemMenu(btn) {
-        const [pid, gid] = btn.dataset.more.split(':').map(Number);
+        const tripOnly = !btn.dataset.more;                    // on a wide screen the 🛍 button opens just the shopping-trip choices
+        const [pid, gid] = (btn.dataset.more || btn.dataset.tripMenu).split(':').map(Number);
         const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) return;
         menuFor = { pid, gid, btn };
         const opts = [{ v: '', label: 'Not assigned' }, ...members.map((m) => ({ v: m.id, label: (m.name || m.initials) + (m.id === me.id ? ' (you)' : ''), ini: m.initials }))];
         const cur = g.owner || '';
-        menuEl().innerHTML = `<div class="im-title">${esc(g.name)}</div>`
+        const tripSection = g.stage !== 0 ? '' : `<div class="im-label">Shopping trip</div>`
+          + `<button type="button" role="menuitemradio" aria-checked="${!g.trip}" class="im-item" data-im-trip="off"><span class="im-chip">🛍</span><span class="im-text">Not planned</span><span class="im-check" aria-hidden="true">${!g.trip ? '✓' : ''}</span></button>`
+          + `<button type="button" role="menuitemradio" aria-checked="${!!g.trip && !g.tripDate}" class="im-item" data-im-trip="on"><span class="im-chip">🛍</span><span class="im-text">Planned trip (no date)</span><span class="im-check" aria-hidden="true">${g.trip && !g.tripDate ? '✓' : ''}</span></button>`
+          + `<label class="im-date"><span>On</span><input type="date" data-im-trip-date min="${isoDay(new Date())}" value="${esc(g.tripDate || '')}" aria-label="Shopping trip date" /></label>`;
+        if (tripOnly) menuEl().innerHTML = `<div class="im-title">${esc(g.name)}</div>${tripSection}`;
+        else menuEl().innerHTML = `<div class="im-title">${esc(g.name)}</div>`
           + (isCouple(p) ? `<div class="im-label">For</div>` + [0, 1, 2].map((n) => `<button type="button" role="menuitemradio" aria-checked="${(g.forMember || 0) === n}" class="im-item" data-im-for="${n}"><span class="im-chip">${n ? esc(memberName(p, n)[0].toUpperCase()) : '👥'}</span><span class="im-text">${esc(FOR_LABEL(p, n))}</span><span class="im-check" aria-hidden="true">${(g.forMember || 0) === n ? '✓' : ''}</span></button>`).join('') + '<hr>' : '')
           + `<div class="im-label">Assign to</div>`
           + opts.map((o) => `<button type="button" role="menuitemradio" aria-checked="${cur === o.v}" class="im-item" data-im-assign="${esc(o.v)}"><span class="im-chip" ${o.v ? `style="${ownerStyle(o.v)}"` : ''}>${o.v ? esc(o.ini) : PERSON_SVG}</span><span class="im-text">${esc(o.label)}</span><span class="im-check" aria-hidden="true">${cur === o.v ? '✓' : ''}</span></button>`).join('')
+          + (tripSection ? '<hr>' + tripSection : '')
           + `<hr><button type="button" role="menuitem" class="im-item" data-im-edit><span class="im-chip">✎</span><span class="im-text">Edit name</span></button>`
           + `<button type="button" role="menuitem" class="im-item" data-im-del><span class="im-chip">${TRASH_SVG}</span><span class="im-text">Delete</span></button>`;
         const m = menuEl(); m.classList.remove('hidden');
@@ -1213,11 +1247,16 @@
         const b = e.target.closest('button'); if (!b || !menuFor) return;
         const { pid, gid, btn } = menuFor;
         if (b.dataset.imFor !== undefined) { closeItemMenu(); setFor(pid, gid, Number(b.dataset.imFor)); return; }
+        if (b.dataset.imTrip !== undefined) { closeItemMenu(); setTrip(pid, gid, b.dataset.imTrip === 'on', ''); return; }
         if (b.dataset.imAssign !== undefined) { closeItemMenu(); setOwner(pid, gid, b.dataset.imAssign); return; }
         if (b.hasAttribute('data-im-edit')) { const cell = btn.closest('td'); closeItemMenu(); startEditGift({ dataset: { editGift: `${pid}:${gid}` }, closest: () => cell }); return; }
         if (b.hasAttribute('data-im-del')) { closeItemMenu(); confirmDeleteGift(pid, gid); }
       });
-      document.addEventListener('pointerdown', (e) => { if (menuFor && !e.target.closest('#item-menu') && !e.target.closest('[data-more]')) closeItemMenu(); }, true);
+      el('item-menu').addEventListener('change', (e) => {
+        const d = e.target.closest('[data-im-trip-date]'); if (!d || !menuFor) return;
+        const { pid, gid } = menuFor; closeItemMenu(); setTrip(pid, gid, !!d.value, d.value);
+      });
+      document.addEventListener('pointerdown', (e) => { if (menuFor && !e.target.closest('#item-menu') && !e.target.closest('[data-more]') && !e.target.closest('[data-trip-menu]')) closeItemMenu(); }, true);
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuFor) closeItemMenu(); });
       window.addEventListener('resize', () => { if (menuFor) closeItemMenu(); });
       window.addEventListener('scroll', () => { if (menuFor) closeItemMenu(); }, true);
@@ -1282,7 +1321,7 @@
 
       el('filters').addEventListener('click', (e) => {
         const f = e.target.closest('[data-filter]'); if (!f) return;
-        if (f.dataset.filter === 'clear') { filters.research = false; filters.none = false; filters.mine = false; }
+        if (f.dataset.filter === 'clear') { filters.research = false; filters.none = false; filters.mine = false; filters.trip = false; }
         else filters[f.dataset.filter] = !filters[f.dataset.filter];
         saveFilters();
         render();
@@ -1292,6 +1331,8 @@
         if (e.target.closest('[data-add-recipient]')) { openAddRecipient(); return; }
         const ow = e.target.closest('[data-owner]');
         if (ow) { const [pid, gid] = ow.dataset.owner.split(':').map(Number); cycleOwner(pid, gid); return; }
+        const tm = e.target.closest('[data-trip-menu]');
+        if (tm) { if (menuFor && menuFor.btn === tm) closeItemMenu(); else openItemMenu(tm); return; }
         const mb = e.target.closest('[data-more]');
         if (mb) { if (menuFor && menuFor.btn === mb) closeItemMenu(); else openItemMenu(mb); return; }
         const pv = e.target.closest('[data-priv-toggle]');
@@ -1363,6 +1404,15 @@
         sync(async () => { await ready(g); return sbClient.from('gifts').update({ assigned_user: value || null }).eq('id', g.dbId); },
           () => { g.owner = prev; }, "Couldn't save who it's assigned to");
         if (!quiet) { const m = value && memberOf(value); toastUndo(value ? `${g.name}: assigned to ${m ? (m.name || m.initials) : 'them'}` : `${g.name}: no longer assigned`, () => setOwner(pid, gid, prev, true)); }
+      }
+      function setTrip(pid, gid, on, date, quiet) {
+        const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) throw new Error('gone');
+        const prev = { trip: !!g.trip, date: g.tripDate || '' }; date = on ? (date || '') : '';
+        if (prev.trip === on && prev.date === date) return;
+        g.trip = on; g.tripDate = date; render();
+        sync(async () => { await ready(g); return sbClient.from('gifts').update({ trip: on, trip_date: date || null }).eq('id', g.dbId); },
+          () => { g.trip = prev.trip; g.tripDate = prev.date; }, "Couldn't save the shopping trip");
+        if (!quiet) toastUndo(on ? `${g.name}: shopping trip${date ? ' ' + tripLabel(g).toLowerCase() : ''}` : `${g.name}: no shopping trip`, () => setTrip(pid, gid, prev.trip, prev.date, true));
       }
       function setFor(pid, gid, value, quiet) {
         const p = find(pid), g = p && p.gifts.find((x) => x.id === gid); if (!g) throw new Error('gone');
@@ -1534,7 +1584,7 @@
           if (r.error) return r;
           p.dbId = r.data.id; localIds.set(r.data.id, p.id); p.addedBy = r.data.added_by; p.addedByEmail = r.data.added_by_email || me.email;
           if (saved.length) {
-            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_user ? { assigned_user: x.assigned_user } : {}), ...(x.for_member ? { for_member: x.for_member } : {}), ...(x.secret ? { secret: true } : {}), created_at: x.created_at })));
+            const g = await sbClient.from('gifts').insert(saved.map((x) => ({ recipient_id: p.dbId, name: x.name, stage: x.stage, for_year: x.for_year, url: x.url || null, ...(x.assigned_user ? { assigned_user: x.assigned_user } : {}), ...(x.for_member ? { for_member: x.for_member } : {}), ...(x.secret ? { secret: true } : {}), ...(x.trip ? { trip: true, trip_date: x.trip_date || null } : {}), created_at: x.created_at })));
             if (g.error) return g;
           }
           scheduleRefresh(600);
