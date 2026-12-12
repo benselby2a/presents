@@ -23,7 +23,7 @@ A single-file PWA (`index.html`, vanilla JS, no build step) for tracking present
   - The hub's Recent Activity must never fetch or show present names, only the recipient's name.
 - **Couples:** a couple is one recipient with two names. It has no birthday and keeps the Christmas flag. Saving a couple also creates each person as an individual recipient. A present on a couple can be for both (default) or one of them.
 - **Names are never truncated** in the Recipients menu. Names and present names use Title Case, with small words kept lower case.
-- **Filters combine with AND**, are remembered in local storage, and only appear when something matches (a filter with nothing left to match switches itself off). Research excludes On Shop presents, which have their own Shop filter. The "Outstanding" filter means recipients with no presents.
+- **Filters:** a toggle chip "Assigned to Me" plus one drop down to pick a status (Research, Shop, Ordered, Arrived, Wrapped, No presents yet). They combine with AND, are remembered in local storage, and each is only offered while something matches (a filter with nothing left to match switches itself off). Research excludes On Shop presents, which are under Shop.
 - Keep controls consistent: small, quiet and aligned. Avoid dropdowns where a tap-to-cycle control will do. No bold where the user has asked for it removed.
 
 ## Database

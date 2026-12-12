@@ -259,6 +259,9 @@
       .priv-link.on { background: var(--p0); color: var(--p0t); }
       .priv-link .priv-act { font-weight: 900; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 2px; color: var(--text); }
       .priv-link.on .priv-act { color: var(--p0t); }
+      .filter-select { flex: 0 1 auto; min-width: 0; max-width: 200px; min-height: 34px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%238a8f98' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 11px center; color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 700; padding: 0 28px 0 12px; -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis; }
+      .filter-select option { color: var(--text); background: var(--surface); font-weight: 400; }
+      .filter-select.on { background-color: var(--text); color: var(--bg); border-color: var(--text); }
       .filters .clear { border: 0; background: none; color: var(--brand); font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0 2px; }
       .app-foot { margin-top: 4px; }
       .app-foot .icon-btn { width: 100%; }
@@ -534,8 +537,15 @@
       const BIN_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
       // The filters you had on are remembered in this browser.
       const FILTERS_KEY = 'mpt-filters';
-      const filters = { research: false, none: false, mine: false, trip: false };
-      try { const saved = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}'); Object.keys(filters).forEach((k) => { filters[k] = saved[k] === true; }); } catch (err) {}
+      // "Assigned to me" is a toggle; the status is picked from a drop down (one at a time).
+      const STATUS_FILTERS = [['research', 'Research'], ['trip', 'Shop'], ['ordered', 'Ordered'], ['arrived', 'Arrived'], ['wrapped', 'Wrapped'], ['none', 'No presents yet']];
+      const filters = { mine: false, status: '' };
+      try {
+        const saved = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
+        filters.mine = saved.mine === true;
+        const known = STATUS_FILTERS.map((x) => x[0]);
+        filters.status = known.includes(saved.status) ? saved.status : (known.find((k) => saved[k] === true) || '');      // (older versions saved one flag per filter)
+      } catch (err) {}
       const saveFilters = () => { try { localStorage.setItem(FILTERS_KEY, JSON.stringify(filters)); } catch (err) {} };
       // Private recipients (presents only you can see) can be collapsed in place, e.g. when someone's looking over your shoulder.
       // Which ones are collapsed is remembered in this browser.
@@ -739,7 +749,7 @@
       el('db-banner').addEventListener('click', (e) => { if (e.target.closest('[data-db-retry]')) loadAll(); });
 
       // Don't redraw underneath something the user is in the middle of (a drag, an inline rename, typing a gift).
-      const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit, #item-menu:not(.hidden)') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people') && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT'));
+      const busyEditing = () => !!document.querySelector('.step.dragging, .item-edit, #item-menu:not(.hidden)') || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#people, #filters') && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT'));
       function scheduleRefresh(ms) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => loadAll(), ms); }
 
       // The people a present can be assigned to: the household members the finance app already lists (by name).
@@ -997,40 +1007,36 @@
         box.classList.toggle('collapsed', !suggestOpen);
 
         const onScreen = people.filter(isShown).sort(byName);
-        // Filters: Research = presents still at the first status (not On Shop); Shop = presents On Shop still to buy; Assigned to Me = gifts assigned to you; Outstanding = people with
-        // nothing added yet. Turning on more than one shows only what matches all of them. People whose presents are hidden from you can't be judged.
+        // Filters: "Assigned to me" (presents assigned to you) and one status from the drop down. They combine with AND. A status
+        // is only offered while something matches it. People whose presents are hidden from you can't be judged.
         const visible = onScreen.filter((p) => !isLockedFor(p) && !isCollapsed(p));      // collapsed private rows don't count
-        const counts = {
-          all: visible.reduce((n, p) => n + p.gifts.length, 0),
-          research: visible.reduce((n, p) => n + p.gifts.filter((g) => g.stage === 0 && !g.trip).length, 0),      // (On Shop presents have their own filter)
-          trip: visible.reduce((n, p) => n + p.gifts.filter((g) => g.trip && g.stage === 0).length, 0),
-          mine: visible.reduce((n, p) => n + p.gifts.filter((g) => g.owner && g.owner === me.id).length, 0),
-          none: visible.filter((p) => !p.gifts.length).length,
+        const allGifts = visible.flatMap((p) => p.gifts);
+        const statusMatch = {
+          research: (g) => g.stage === 0 && !g.trip,         // (On Shop presents are under Shop)
+          trip: (g) => g.trip && g.stage === 0,
+          ordered: (g) => g.stage === 1, arrived: (g) => g.stage === 2, wrapped: (g) => g.stage === 3,
         };
-        // A filter with nothing left to match is switched off (and forgotten) rather than left on with its chip hidden.
+        const counts = { mine: allGifts.filter((g) => g.owner && g.owner === me.id).length, none: visible.filter((p) => !p.gifts.length).length };
+        Object.keys(statusMatch).forEach((k) => { counts[k] = allGifts.filter(statusMatch[k]).length; });
+        // A filter with nothing left to match is switched off (and forgotten).
         if (dbState.loaded) {
           let changed = false;
-          ['research', 'none', 'mine', 'trip'].forEach((k) => { if (filters[k] && !counts[k]) { filters[k] = false; changed = true; } });
+          if (filters.mine && !counts.mine) { filters.mine = false; changed = true; }
+          if (filters.status && !counts[filters.status]) { filters.status = ''; changed = true; }
           if (changed) saveFilters();
         }
-        const filtering = filters.research || filters.none || filters.mine || filters.trip;
-        // Only offer a filter while something matches it.
-        const showResearch = counts.research > 0, showNone = counts.none > 0, showMine = counts.mine > 0, showTrip = counts.trip > 0;
-        const anyChip = showResearch || showNone || showMine || showTrip;
+        const filtering = filters.mine || !!filters.status;
+        const statusOptions = STATUS_FILTERS.filter(([k]) => counts[k] > 0);
+        const anyChip = counts.mine > 0 || statusOptions.length > 0;
         el('filters').classList.toggle('hidden', !anyChip);
-        el('filters').innerHTML = !anyChip ? '' : `<span class="label">Filter</span>
-          <button type="button" class="chip" data-filter="clear" aria-pressed="${!filtering}">All <span class="n">${counts.all}</span></button>
-          ${showMine ? `<button type="button" class="chip" data-filter="mine" aria-pressed="${filters.mine}">Assigned to Me <span class="n">${counts.mine}</span></button>` : ''}
-          ${showTrip ? `<button type="button" class="chip" data-filter="trip" aria-pressed="${filters.trip}">🛍 Shop <span class="n">${counts.trip}</span></button>` : ''}
-          ${showResearch ? `<button type="button" class="chip" data-filter="research" aria-pressed="${filters.research}">Research <span class="n">${counts.research}</span></button>` : ''}
-          ${showNone ? `<button type="button" class="chip" data-filter="none" aria-pressed="${filters.none}">Outstanding <span class="n">${counts.none}</span></button>` : ''}`;
+        el('filters').innerHTML = !anyChip ? '' : `<span class="label">Filter</span>`
+          + (counts.mine > 0 ? `<button type="button" class="chip" data-filter="mine" aria-pressed="${filters.mine}">Assigned to Me <span class="n">${counts.mine}</span></button>` : '')
+          + (statusOptions.length ? `<select class="filter-select ${filters.status ? 'on' : ''}" id="status-filter" aria-label="Filter by status" autocomplete="off"><option value="">All statuses</option>${statusOptions.map(([k, label]) => `<option value="${k}" ${filters.status === k ? 'selected' : ''}>${label} (${counts[k]})</option>`).join('')}</select>` : '');
         const shown = !filtering ? onScreen : onScreen.reduce((out, p) => {
           if (isLockedFor(p) || isCollapsed(p)) return out;
-          // Filters combine with AND: a present must match every gift filter that is on. "Outstanding" is about people with no
-          // presents at all, so it can only be combined with other filters by matching nothing.
-          const giftFilter = filters.research || filters.mine || filters.trip;
-          if (filters.none) { if (!giftFilter && !p.gifts.length) out.push(p); return out; }
-          const matching = p.gifts.filter((g) => (!filters.research || (g.stage === 0 && !g.trip)) && (!filters.trip || (g.trip && g.stage === 0)) && (!filters.mine || (g.owner && g.owner === me.id)));
+          // "No presents yet" is about recipients with nothing added, so with "Assigned to me" it matches nothing.
+          if (filters.status === 'none') { if (!filters.mine && !p.gifts.length) out.push(p); return out; }
+          const matching = p.gifts.filter((g) => (!filters.status || statusMatch[filters.status](g)) && (!filters.mine || (g.owner && g.owner === me.id)));
           if (matching.length) out.push({ ...p, gifts: matching });
           return out;
         }, []);
@@ -1100,7 +1106,7 @@
         const body = !shown.length
           ? `<tbody class="grp"><tr><td colspan="${cols}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
               !dbState.loaded ? (dbState.error ? '' : 'Loading…')
-              : filters.research || filters.none || filters.mine || filters.trip ? 'Nothing matches these filters.'
+              : filters.mine || filters.status ? 'Nothing matches these filters.'
               : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
           : shown.map((p) => {
           const bday = p.birthday ? `🎂 ${birthdayLabel(p.birthday)} ${turnsChip(p.birthday)}` : '';
@@ -1343,11 +1349,12 @@
       });
 
       el('filters').addEventListener('click', (e) => {
-        const f = e.target.closest('[data-filter]'); if (!f) return;
-        if (f.dataset.filter === 'clear') { filters.research = false; filters.none = false; filters.mine = false; filters.trip = false; }
-        else filters[f.dataset.filter] = !filters[f.dataset.filter];
-        saveFilters();
-        render();
+        if (!e.target.closest('[data-filter="mine"]')) return;
+        filters.mine = !filters.mine; saveFilters(); render();
+      });
+      el('filters').addEventListener('change', (e) => {
+        const sel = e.target.closest('#status-filter'); if (!sel) return;
+        filters.status = sel.value; saveFilters(); render();
       });
 
       el('people').addEventListener('click', (e) => {
