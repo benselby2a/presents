@@ -1016,8 +1016,14 @@
           trip: (g) => g.trip && g.stage === 0,
           ordered: (g) => g.stage === 1, arrived: (g) => g.stage === 2, wrapped: (g) => g.stage === 3,
         };
-        const counts = { mine: allGifts.filter((g) => g.owner && g.owner === me.id).length, none: visible.filter((p) => !p.gifts.length).length };
-        Object.keys(statusMatch).forEach((k) => { counts[k] = allGifts.filter(statusMatch[k]).length; });
+        // Each filter only offers what still matches once the other one is applied (e.g. with Assigned to Me on, only statuses
+        // that some of your presents have).
+        const isMine = (g) => !!g.owner && g.owner === me.id;
+        const counts = {
+          mine: filters.status === 'none' ? 0 : allGifts.filter((g) => isMine(g) && (!filters.status || statusMatch[filters.status](g))).length,
+          none: filters.mine ? 0 : visible.filter((p) => !p.gifts.length).length,
+        };
+        Object.keys(statusMatch).forEach((k) => { counts[k] = allGifts.filter((g) => statusMatch[k](g) && (!filters.mine || isMine(g))).length; });
         // A filter with nothing left to match is switched off (and forgotten).
         if (dbState.loaded) {
           let changed = false;
