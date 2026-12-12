@@ -152,6 +152,7 @@
       /* The status area of each row is tinted by the current status; the item name column stays plain. */
       .item-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
       .item-name { flex: 1 1 84px; min-width: 0; }
+      @media (max-width: 719px) { .item-wrap { flex-wrap: nowrap; } .item-name { flex: 1 1 0; overflow-wrap: anywhere; } }   /* phones: the ⋯ button always stays beside the name, which wraps in its own space */
       .item-tools { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
       /* Assign dropdown: a person silhouette when nobody is assigned (like Reminders), the person's initials once someone is. */
       .owner-wrap { position: relative; display: inline-block; width: 46px; height: 26px; margin-right: 2px; flex-shrink: 0; }
@@ -160,6 +161,9 @@
       .owner-ico { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); pointer-events: none; }
       .owner-wrap { --oc: var(--p3); --oct: var(--p3t); }
       .owner-sel.set { background: var(--oc); border-color: transparent; }
+      .gift-table td.rm-cell { padding: 0; text-align: center; vertical-align: middle; }
+      .wrap-del { width: 26px; height: 30px; padding: 0; border: 0; background: none; color: var(--muted); display: inline-grid; place-items: center; cursor: pointer; border-radius: 8px; opacity: 0.8; }
+      .wrap-del:hover, .wrap-del:active { color: var(--danger); background: var(--surface-raised); opacity: 1; }
       .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 30px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
       .edit-item:hover { color: var(--brand); background: var(--surface-raised); opacity: 1; }
       .edit-item.del-item { width: 28px; }
@@ -527,6 +531,7 @@
 
     <script>
       const STAGES = ['Research', 'Ordered', 'Arrived', 'Wrapped'];
+      const BIN_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
       // The filters you had on are remembered in this browser.
       const FILTERS_KEY = 'mpt-filters';
       const filters = { research: false, none: false, mine: false, trip: false };
@@ -1088,8 +1093,12 @@
       }
 
       function tableHtml(shown) {
+        // A trailing narrow column holds the small delete icon for Wrapped presents (only when something on screen is Wrapped).
+        const showable = (p) => !isLockedFor(p) && !isCollapsed(p);
+        const hasWrapped = shown.some((p) => showable(p) && p.gifts.some((g) => g.stage === 3));
+        const cols = slotCount() + 1 + (hasWrapped ? 1 : 0);
         const body = !shown.length
-          ? `<tbody class="grp"><tr><td colspan="${slotCount() + 1}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
+          ? `<tbody class="grp"><tr><td colspan="${cols}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
               !dbState.loaded ? (dbState.error ? '' : 'Loading…')
               : filters.research || filters.none || filters.mine || filters.trip ? 'Nothing matches these filters.'
               : 'Nobody on the list yet. Tap “＋ Add Recipient” to add someone with a gift coming up.'}</div></td></tr></tbody>`
@@ -1100,7 +1109,7 @@
             ? `<button type="button" class="priv-link ${collapsed ? 'on' : ''}" data-priv-toggle="${p.id}" aria-expanded="${!collapsed}" title="${collapsed ? 'Their presents are hidden on screen. Tap to show.' : 'Only you can see these presents. Tap to hide them on screen.'}">🔒 ${collapsed ? 'Hidden' : 'Only you'} · <b class="priv-act">${collapsed ? 'Show' : 'Hide'}</b></button>` : '';
           const personRow = (actions, canHide) => {
             const meta = [bday, privToggle].filter(Boolean).join(' · ');
-            return `<tr class="person-row"><td colspan="${slotCount() + 1}"><div class="person-line sticky-in">
+            return `<tr class="person-row"><td colspan="${cols}"><div class="person-line sticky-in">
               <b class="pname">${esc(p.name)}${coupleIcon(p)}</b>
               ${actions ? `<button type="button" class="add add-inline" data-gift-open="${p.id}" aria-label="Add a gift for ${esc(p.name)}" title="Add a gift">＋</button>` : '<span class="add-spacer"></span>'}
               ${meta ? `<span class="pmeta">${meta}</span>` : ''}
@@ -1110,10 +1119,10 @@
             </div></td></tr>`;
           };
           if (isLockedFor(p)) {
-            return `<tbody class="grp">${personRow(false, false)}<tr><td colspan="${slotCount() + 1}" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedByEmail)}</b> · <button type="button" class="hide-link" data-hide-person="${p.id}" title="Hide ${esc(p.name)} from my list (nothing is deleted)">Hide from my list</button></div></td></tr></tbody>`;
+            return `<tbody class="grp">${personRow(false, false)}<tr><td colspan="${cols}" class="locked-cell"><div class="sticky-in">🔒 Hidden. Only visible to <b>${esc(p.addedByEmail)}</b> · <button type="button" class="hide-link" data-hide-person="${p.id}" title="Hide ${esc(p.name)} from my list (nothing is deleted)">Hide from my list</button></div></td></tr></tbody>`;
           }
           if (collapsed) return `<tbody class="grp">${personRow(false, false)}</tbody>`;       // private and collapsed: just the name row
-          const addRow = `<tr class="add-row hidden"><td colspan="${slotCount() + 1}"><div class="sticky-in">
+          const addRow = `<tr class="add-row hidden"><td colspan="${cols}"><div class="sticky-in">
               <form class="gift-add" data-add-gift="${p.id}" autocomplete="off">
                 <input type="text" name="mpt-gift-item" placeholder="What's the gift?" required aria-label="New gift for ${esc(p.name)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-1p-ignore data-lpignore="true" />
                 ${isCouple(p) ? `<button type="button" class="for-btn" data-for-new="0" title="Who the present is for. Tap to change.">Both</button>` : ''}
@@ -1121,18 +1130,19 @@
                 <label class="secret-chk" title="Only you will be able to see this present. Nobody else sees it in any form."><input type="checkbox" name="secret" /> 🔒 Secret present: only visible to you</label>
               </form></div></td></tr>`;
           if (!p.gifts.length) {
-            return `<tbody class="grp">${personRow(true)}<tr><td colspan="${slotCount() + 1}" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
+            return `<tbody class="grp">${personRow(true)}<tr><td colspan="${cols}" class="muted empty-row"><div class="sticky-in">No gifts yet</div></td></tr>${addRow}</tbody>`;
           }
           const rows = p.gifts.map((g, i) => `
             <tr class="${g.stage >= 3 ? 'done' : ''}">
               <td class="item-cell"><div class="item-wrap"><span class="item-name">${esc(g.name)}${tripTag(g)}${g.secret ? '<span class="secret-tag" title="Secret: only you can see this present" aria-label="Secret present">🔒</span>' : ''}${isCouple(p) && g.forMember ? `<span class="for-tag">${esc(memberName(p, g.forMember))}</span>` : ''}</span>${itemTools(p, g)}</div></td>
               ${statusCells(p, g)}
+              ${hasWrapped ? `<td class="rm-cell">${g.stage === 3 ? `<button type="button" class="wrap-del" data-del-gift="${p.id}:${g.id}" aria-label="Delete ${esc(g.name)}" title="Delete this present">${BIN_ICON}</button>` : ''}</td>` : ''}
             </tr>`).join('');
           return `<tbody class="grp">${personRow(true)}${rows}${addRow}</tbody>`;
-        }).join(`<tbody class="gap" aria-hidden="true"><tr><td colspan="${slotCount() + 1}"></td></tr></tbody>`);
+        }).join(`<tbody class="gap" aria-hidden="true"><tr><td colspan="${cols}"></td></tr></tbody>`);
         return `<div class="table-wrap"><table class="gift-table">
-          <colgroup><col class="c-item">${'<col class="c-dot">'.repeat(slotCount())}</colgroup>
-          <thead><tr><th class="add-th" colspan="${slotCount() + 1}"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
+          <colgroup><col class="c-item">${'<col class="c-dot">'.repeat(slotCount())}${hasWrapped ? '<col class="c-rm">' : ''}</colgroup>
+          <thead><tr><th class="add-th" colspan="${cols}"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
           ${body}</table></div>`;
       }
 

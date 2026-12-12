@@ -14,6 +14,7 @@ A single-file PWA (`index.html`, vanilla JS, no build step) for tracking present
 - **Every change has an Undo toast** (thin dark pill at the top of the page, tap to undo). Undo must look things up by id, never hold on to old objects, because data is refreshed in the background.
 - **Statuses:** Research / Ordered / Arrived / Wrapped. Three are shown on phones, all four on desktop. The current one is outlined; earlier and later ones are fainter. The user can tap or drag between them.
 - **On Shop:** a present can be marked "On Shop" (bought in a shop, "🛍 Shop" filter; no date). It then has three statuses, Shop / Arrived / Wrapped, saved as research / arrived / wrapped (no Ordered step). It is set while the present is at the first status and can be switched off at any time. The user asked for exactly these names and steps. Don't add other status sets without being asked.
+- **Wrapped presents** show a small bin to the right of the Wrapped status (an extra narrow column, only while something on screen is Wrapped). It asks to confirm, then deletes with an Undo toast. On phones the ⋯ button always stays on the same line as the present's name.
 - **Presents are shown only for the current year** (`for_year`). Recipients with nothing added for two weeks and no birthday or Christmas coming up drop off the screen.
 - **Privacy:**
   - A private recipient's presents are visible only to whoever added them. The database enforces it with RLS.
