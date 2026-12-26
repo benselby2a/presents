@@ -164,6 +164,9 @@
       .gift-table td.rm-cell { padding: 0; text-align: center; vertical-align: middle; }
       .wrap-del { width: 26px; height: 30px; padding: 0; border: 0; background: none; color: var(--muted); display: inline-grid; place-items: center; cursor: pointer; border-radius: 8px; opacity: 0.8; }
       .wrap-del:hover, .wrap-del:active { color: var(--danger); background: var(--surface-raised); opacity: 1; }
+      .wrap-all { display: flex; justify-content: center; padding: 14px 0 4px; }
+      .wrap-all-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
+      .wrap-all-btn:hover, .wrap-all-btn:active { color: var(--danger); border-color: var(--danger); }
       .edit-item { flex-shrink: 0; align-self: center; display: inline-grid; place-items: center; width: 30px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0; margin: -4px -6px -4px 0; border-radius: 8px; cursor: pointer; opacity: 0.85; }
       .edit-item:hover { color: var(--brand); background: var(--surface-raised); opacity: 1; }
       .edit-item.del-item { width: 28px; }
@@ -1107,7 +1110,8 @@
       function tableHtml(shown) {
         // A trailing narrow column holds the small delete icon for Wrapped presents (only when something on screen is Wrapped).
         const showable = (p) => !isLockedFor(p) && !isCollapsed(p);
-        const hasWrapped = shown.some((p) => showable(p) && p.gifts.some((g) => g.stage === 3));
+        const wrappedCount = shown.filter(showable).reduce((n, p) => n + p.gifts.filter((g) => g.stage === 3).length, 0);
+        const hasWrapped = wrappedCount > 0;
         const cols = slotCount() + 1 + (hasWrapped ? 1 : 0);
         const body = !shown.length
           ? `<tbody class="grp"><tr><td colspan="${cols}" class="muted empty-row" style="padding:14px 10px"><div class="sticky-in">${
@@ -1155,7 +1159,7 @@
         return `<div class="table-wrap"><table class="gift-table">
           <colgroup><col class="c-item">${'<col class="c-dot">'.repeat(slotCount())}${hasWrapped ? '<col class="c-rm">' : ''}</colgroup>
           <thead><tr><th class="add-th" colspan="${cols}"><div class="sticky-in"><button type="button" class="add-recipient" data-add-recipient>＋ Add Recipient</button></div></th></tr></thead>
-          ${body}</table></div>`;
+          ${body}</table></div>${wrappedCount ? `<div class="wrap-all"><button type="button" class="wrap-all-btn" data-remove-wrapped>${BIN_ICON} Remove All Wrapped (${wrappedCount})</button></div>` : ''}`;
       }
 
       // The present with this id as it is now. The app's data can be rebuilt by a refresh while an Undo is waiting, so Undo looks things up by id.
@@ -1179,6 +1183,30 @@
         confirmBox(`Delete “${gone.name}”?`, `This removes the present for ${p.name}.`, 'Delete', () => {
           const i = removeGift(p, gone);
           if (i >= 0) toastUndo(`Deleted ${gone.name}`, () => { const lp = find(p.id); if (!lp) throw new Error('gone'); restoreGift(lp, gone, i); });
+        });
+      }
+      // "Remove All Wrapped": only the Wrapped presents on screen (so filters and hidden rows are respected), with one Undo for the lot.
+      function confirmDeleteWrapped() {
+        const keys = [...el('people').querySelectorAll('.wrap-del')].map((b) => b.dataset.delGift.split(':').map(Number));
+        if (!keys.length) return;
+        const what = keys.length === 1 ? '1 wrapped present' : `${keys.length} wrapped presents`;
+        confirmBox(`Remove ${what}?`, filters.mine || filters.status ? 'Only the ones shown with your current filters are removed.' : 'Every wrapped present on screen is removed.', 'Remove All', () => {
+          const removed = [];
+          keys.forEach(([pid, gid]) => {
+            const p = find(pid), g = liveGift(pid, gid); if (!g || g.stage !== 3) return;      // changed while the box was open: leave it
+            const i = removeGift(p, g);
+            if (i >= 0) removed.push({ pid, g, i });
+          });
+          if (!removed.length) return;
+          toastUndo(`Removed ${removed.length === 1 ? removed[0].g.name : `${removed.length} wrapped presents`}`, () => {
+            let failed = false;
+            removed.slice().reverse().forEach(({ pid, g, i }) => {            // last removed goes back first, so the order is kept
+              const lp = find(pid);
+              if (!lp) failed = true;
+              else if (!liveGift(pid, g.id)) restoreGift(lp, g, i);            // already back if its delete failed
+            });
+            if (failed) throw new Error('gone');
+          }, 8000);
         });
       }
       // Take a present off the list (and out of the database). Used by Delete and by undoing an Add.
@@ -1365,6 +1393,7 @@
 
       el('people').addEventListener('click', (e) => {
         if (e.target.closest('[data-add-recipient]')) { openAddRecipient(); return; }
+        if (e.target.closest('[data-remove-wrapped]')) { confirmDeleteWrapped(); return; }
         const ow = e.target.closest('[data-owner]');
         if (ow) { const [pid, gid] = ow.dataset.owner.split(':').map(Number); cycleOwner(pid, gid); return; }
         const tm = e.target.closest('[data-trip-menu]');
